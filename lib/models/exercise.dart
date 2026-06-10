@@ -33,10 +33,17 @@ class Exercise {
   }
 
   factory Exercise.fromMap(Map<String, dynamic> map) {
+    final rawId = map['id'];
+    final rawIconCode = map['iconCode'];
+
     return Exercise(
-      id: map['id'] as int?,
+      id: rawId is num
+          ? rawId.toInt()
+          : (rawId is String ? int.tryParse(rawId) : null),
       name: map['name'] as String,
-      iconCode: map['iconCode'] as int?,
+      iconCode: rawIconCode is num
+          ? rawIconCode.toInt()
+          : (rawIconCode is String ? int.tryParse(rawIconCode) : null),
     );
   }
 

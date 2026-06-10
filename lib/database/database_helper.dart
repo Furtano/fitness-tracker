@@ -161,18 +161,31 @@ class DatabaseHelper {
       final exercises = list
           .map((m) => Exercise.fromMap(Map<String, dynamic>.from(m as Map)))
           .toList();
-      await _cache.saveExercises(exercises);
+      final localExercises = await _cache.getExercises();
+      final mergedExercises =
+        _mergeExercises(local: localExercises, remote: exercises);
+      await _cache.saveExercises(mergedExercises);
 
       // Entries für jede Übung cachen
-      for (final exercise in exercises) {
-        final entryRes =
-            await _get('/api/exercises/${exercise.id}/entries');
-        final entryList = jsonDecode(entryRes.body) as List;
-        final entries = entryList
-            .map(
-                (m) => WorkoutEntry.fromMap(Map<String, dynamic>.from(m as Map)))
-            .toList();
-        await _cache.saveEntries(exercise.id!, entries);
+      for (final exercise in mergedExercises) {
+      final id = exercise.id;
+      if (id == null) continue;
+
+      // Lokale (negative) Übungen sind noch nicht auf dem Server bekannt.
+      if (id < 0) {
+        continue;
+      }
+
+      final entryRes = await _get('/api/exercises/$id/entries');
+      final entryList = jsonDecode(entryRes.body) as List;
+      final remoteEntries = entryList
+        .map(
+          (m) => WorkoutEntry.fromMap(Map<String, dynamic>.from(m as Map)))
+        .toList();
+      final localEntries = await _cache.getEntries(id);
+      final mergedEntries =
+        _mergeEntries(local: localEntries, remote: remoteEntries);
+      await _cache.saveEntries(id, mergedEntries);
       }
 
       // Training days cachen
@@ -278,9 +291,12 @@ class DatabaseHelper {
     try {
       final res = await _get('/api/exercises');
       final list = jsonDecode(res.body) as List;
-      final exercises = list
+      final remoteExercises = list
           .map((m) => Exercise.fromMap(Map<String, dynamic>.from(m as Map)))
           .toList();
+      final localExercises = await _cache.getExercises();
+      final exercises =
+          _mergeExercises(local: localExercises, remote: remoteExercises);
       await _cache.saveExercises(exercises);
       isOnline.value = true;
       // Im Hintergrund pending ops abarbeiten
@@ -382,10 +398,13 @@ class DatabaseHelper {
     try {
       final res = await _get('/api/exercises/$exerciseId/entries');
       final list = jsonDecode(res.body) as List;
-      final entries = list
+      final remoteEntries = list
           .map(
               (m) => WorkoutEntry.fromMap(Map<String, dynamic>.from(m as Map)))
           .toList();
+      final localEntries = await _cache.getEntries(exerciseId);
+      final entries =
+        _mergeEntries(local: localEntries, remote: remoteEntries);
       await _cache.saveEntries(exerciseId, entries);
       isOnline.value = true;
       return entries;
@@ -478,5 +497,57 @@ class DatabaseHelper {
         return;
       }
     }
+  }
+
+  List<Exercise> _mergeExercises({
+    required List<Exercise> local,
+    required List<Exercise> remote,
+  }) {
+    final byId = <int, Exercise>{};
+    for (final exercise in remote) {
+      final id = exercise.id;
+      if (id != null) byId[id] = exercise;
+    }
+
+    final merged = [...remote];
+    for (final exercise in local) {
+      final id = exercise.id;
+      if (id == null) {
+        merged.add(exercise);
+        continue;
+      }
+
+      if (!byId.containsKey(id)) {
+        merged.add(exercise);
+      }
+    }
+
+    return merged;
+  }
+
+  List<WorkoutEntry> _mergeEntries({
+    required List<WorkoutEntry> local,
+    required List<WorkoutEntry> remote,
+  }) {
+    final byId = <int, WorkoutEntry>{};
+    for (final entry in remote) {
+      final id = entry.id;
+      if (id != null) byId[id] = entry;
+    }
+
+    final merged = [...remote];
+    for (final entry in local) {
+      final id = entry.id;
+      if (id == null) {
+        merged.add(entry);
+        continue;
+      }
+
+      if (!byId.containsKey(id)) {
+        merged.add(entry);
+      }
+    }
+
+    return merged;
   }
 }

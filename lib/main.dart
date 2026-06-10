@@ -1,14 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'database/database_helper.dart';
+import 'database/local_cache.dart';
 import 'screens/auth_screen.dart';
 import 'screens/exercise_list_screen.dart';
 import 'screens/calendar_screen.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('de_DE');
+  
+  // Force load and validate cache from disk before anything else
+  await _bootValidation();
+  
   runApp(const FitnessTrackerApp());
+}
+
+Future<void> _bootValidation() async {
+  final cache = LocalCache();
+  
+  debugPrint('🔄 Boot validation starting...');
+  
+  // Give time for previous session's writes to flush to disk
+  // Hot restart needs more time than hot reload
+  await Future.delayed(const Duration(milliseconds: 1000));
+  
+  // Try to load with retries
+  for (int attempt = 0; attempt < 3; attempt++) {
+    try {
+      final exercises = await cache.getExercises();
+      debugPrint('✓ Boot validation success: loaded ${exercises.length} exercises');
+      return;
+    } catch (e) {
+      debugPrint('✗ Boot validation attempt ${attempt + 1} failed: $e');
+      if (attempt < 2) {
+        await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      }
+    }
+  }
+  debugPrint('⚠ Boot validation failed after 3 attempts, continuing anyway');
 }
 
 class FitnessTrackerApp extends StatelessWidget {
@@ -34,15 +64,48 @@ class FitnessTrackerApp extends StatelessWidget {
   }
 }
 
-class _AuthGate extends StatelessWidget {
+class _AuthGate extends StatefulWidget {
   const _AuthGate();
 
   @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  late Future<void> _bootFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _bootFuture = _ensureCacheLoaded();
+  }
+
+  Future<void> _ensureCacheLoaded() async {
+    final cache = LocalCache();
+    await cache.getExercises();
+    await cache.getTrainingDays();
+    // Small delay to ensure all disk ops are settled
+    await Future.delayed(const Duration(milliseconds: 300));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: DatabaseHelper().loggedIn,
-      builder: (context, isLoggedIn, _) {
-        return isLoggedIn ? const HomeScreen() : const AuthScreen();
+    return FutureBuilder<void>(
+      future: _bootFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+        return ValueListenableBuilder<bool>(
+          valueListenable: DatabaseHelper().loggedIn,
+          builder: (context, isLoggedIn, _) {
+            return isLoggedIn ? const HomeScreen() : const AuthScreen();
+          },
+        );
       },
     );
   }

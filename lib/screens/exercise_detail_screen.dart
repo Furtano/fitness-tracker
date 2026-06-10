@@ -105,12 +105,19 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             ),
             FilledButton(
               onPressed: () {
-                final weight =
-                    double.tryParse(weightController.text.replaceAll(',', '.'));
-                final reps = int.tryParse(repsController.text);
+                final weight = _parseWeight(weightController.text);
+                final reps = _parseReps(repsController.text);
                 if (weight != null && weight > 0 && reps != null && reps > 0) {
                   Navigator.pop(ctx, (weight, reps, selectedDate));
+                  return;
                 }
+
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                        'Bitte gueltige Werte eingeben (Gewicht > 0, Wiederholungen > 0).'),
+                  ),
+                );
               },
               child: const Text('Speichern'),
             ),
@@ -139,6 +146,19 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         _showPrDialog(prs);
       }
     }
+  }
+
+  double? _parseWeight(String value) {
+    final normalized = value.trim().replaceAll(',', '.');
+    return double.tryParse(normalized);
+  }
+
+  int? _parseReps(String value) {
+    final normalized = value.trim();
+    if (normalized.isEmpty) return null;
+    final digitsOnly = normalized.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitsOnly.isEmpty) return null;
+    return int.tryParse(digitsOnly);
   }
 
   void _showPrDialog(List<PersonalRecord> prs) {

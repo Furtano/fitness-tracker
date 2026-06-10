@@ -93,6 +93,11 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
           children: [
             const Text('Meine Geräte'),
             const SizedBox(width: 8),
+            Text(
+              '${_db.serverStorageEnabled ? 'Server' : 'Lokal'}:${_exercises.length}',
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+            const SizedBox(width: 8),
             ValueListenableBuilder<bool>(
               valueListenable: _db.isOnline,
               builder: (_, online, __) => ValueListenableBuilder<int>(
