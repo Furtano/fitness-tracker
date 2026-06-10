@@ -1,0 +1,12 @@
+name: fitness_tracker_server
+description: Backend-Server für den Fitness Tracker
+
+environment:
+  sdk: ^3.7.0
+
+dependencies:
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+  postgres: ^3.5.5
+  dbcrypt: ^2.0.0
+  dart_jsonwebtoken: ^3.1.2

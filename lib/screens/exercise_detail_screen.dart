@@ -1,0 +1,301 @@
+import 'package:confetti/confetti.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../database/database_helper.dart';
+import '../models/exercise.dart';
+import '../models/workout_entry.dart';
+import '../widgets/weight_chart.dart';
+import '../services/export_service.dart';
+import '../services/pr_service.dart';
+
+class ExerciseDetailScreen extends StatefulWidget {
+  final Exercise exercise;
+
+  const ExerciseDetailScreen({super.key, required this.exercise});
+
+  @override
+  State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
+}
+
+class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
+  final _db = DatabaseHelper();
+  List<WorkoutEntry> _entries = [];
+  final _dateFormat = DateFormat('dd.MM.yyyy');
+  late final ConfettiController _confetti;
+
+  @override
+  void initState() {
+    super.initState();
+    _confetti = ConfettiController(duration: const Duration(seconds: 4));
+    _loadEntries();
+  }
+
+  @override
+  void dispose() {
+    _confetti.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadEntries() async {
+    final entries = await _db.getEntriesForExercise(widget.exercise.id!);
+    setState(() => _entries = entries);
+  }
+
+  Future<void> _addEntry() async {
+    // Pre-fill with last entry's values
+    final lastWeight = _entries.isNotEmpty ? _entries.last.weight.toString() : '';
+    final lastReps = _entries.isNotEmpty ? _entries.last.reps.toString() : '';
+    final weightController = TextEditingController(text: lastWeight);
+    final repsController = TextEditingController(text: lastReps);
+    var selectedDate = DateTime.now();
+
+    final result = await showDialog<(double, int, DateTime)?>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Training eintragen'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: weightController,
+                autofocus: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Gewicht (kg)',
+                  suffixText: 'kg',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: repsController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Wiederholungen',
+                ),
+              ),
+              const SizedBox(height: 16),
+              InkWell(
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: selectedDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime.now(),
+                  );
+                  if (picked != null) {
+                    setDialogState(() => selectedDate = picked);
+                  }
+                },
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Datum',
+                    suffixIcon: Icon(Icons.calendar_today),
+                  ),
+                  child: Text(_dateFormat.format(selectedDate)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Abbrechen'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final weight =
+                    double.tryParse(weightController.text.replaceAll(',', '.'));
+                final reps = int.tryParse(repsController.text);
+                if (weight != null && weight > 0 && reps != null && reps > 0) {
+                  Navigator.pop(ctx, (weight, reps, selectedDate));
+                }
+              },
+              child: const Text('Speichern'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result != null) {
+      final (weight, reps, date) = result;
+      final newEntry = WorkoutEntry(
+        exerciseId: widget.exercise.id!,
+        weight: weight,
+        reps: reps,
+        date: date,
+      );
+
+      // PR-Check vor dem Speichern (gegen bestehende Einträge)
+      final prs = PrService.checkForPr(newEntry, _entries);
+
+      await _db.insertWorkoutEntry(newEntry);
+      await _loadEntries();
+
+      if (prs.isNotEmpty && mounted) {
+        _confetti.play();
+        _showPrDialog(prs);
+      }
+    }
+  }
+
+  void _showPrDialog(List<PersonalRecord> prs) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Text('🏆', style: TextStyle(fontSize: 48)),
+        title: const Text('Persönlicher Rekord!'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: prs
+              .map((pr) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      children: [
+                        Text(pr.label,
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text(pr.detail),
+                      ],
+                    ),
+                  ))
+              .toList(),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Weiter so! 💪'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteEntry(WorkoutEntry entry) async {
+    await _db.deleteWorkoutEntry(entry.id!, exerciseId: widget.exercise.id!);
+    _loadEntries();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.exercise.name),
+        actions: [
+          if (_entries.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.ios_share),
+              tooltip: 'CSV exportieren',
+              onPressed: () =>
+                  ExportService.exportExercise(widget.exercise, _entries),
+            ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          _entries.isEmpty
+              ? const Center(
+                  child: Text(
+                    'Noch keine Einträge.\nTippe auf + um Gewicht einzutragen.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                )
+              : Column(
+                  children: [
+                    if (_entries.length >= 2)
+                      SizedBox(
+                        height: 250,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: WeightChart(entries: _entries),
+                        ),
+                      ),
+                    if (_entries.length >= 2) const Divider(),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: _entries.length,
+                        itemBuilder: (context, index) {
+                          final entry = _entries[_entries.length - 1 - index];
+                          final isPr =
+                              PrService.isWeightPr(entry, _entries);
+                          return Dismissible(
+                            key: ValueKey(entry.id),
+                            direction: DismissDirection.endToStart,
+                            background: Container(
+                              color: Colors.red,
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 16),
+                              child:
+                                  const Icon(Icons.delete, color: Colors.white),
+                            ),
+                            onDismissed: (_) => _deleteEntry(entry),
+                            child: ListTile(
+                              title: Row(
+                                children: [
+                                  Text('${entry.weight} kg × ${entry.reps} Wdh'),
+                                  if (isPr) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Text(
+                                        'PR',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              subtitle: Text(_dateFormat.format(entry.date)),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => _deleteEntry(entry),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _confetti,
+              blastDirectionality: BlastDirectionality.explosive,
+              shouldLoop: false,
+              numberOfParticles: 40,
+              maxBlastForce: 60,
+              minBlastForce: 20,
+              emissionFrequency: 0.08,
+              gravity: 0.15,
+              colors: const [
+                Colors.amber,
+                Colors.orange,
+                Colors.red,
+                Colors.teal,
+                Colors.yellow,
+                Colors.pink,
+                Colors.purple,
+              ],
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addEntry,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}

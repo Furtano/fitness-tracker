@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import '../database/database_helper.dart';
+import '../models/exercise.dart';
+import '../services/export_service.dart';
+import 'exercise_detail_screen.dart';
+
+class ExerciseListScreen extends StatefulWidget {
+  const ExerciseListScreen({super.key});
+
+  @override
+  State<ExerciseListScreen> createState() => _ExerciseListScreenState();
+}
+
+class _ExerciseListScreenState extends State<ExerciseListScreen> {
+  final _db = DatabaseHelper();
+  List<Exercise> _exercises = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExercises();
+  }
+
+  Future<void> _loadExercises() async {
+    final exercises = await _db.getExercises();
+    setState(() => _exercises = exercises);
+  }
+
+  Future<void> _addExercise() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Neues Gerät'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'z.B. Beinpresse, Latzug…',
+          ),
+          textCapitalization: TextCapitalization.sentences,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Speichern'),
+          ),
+        ],
+      ),
+    );
+
+    if (name != null && name.isNotEmpty) {
+      await _db.insertExercise(Exercise(name: name));
+      await _loadExercises();
+    }
+  }
+
+  Future<void> _deleteExercise(Exercise exercise) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Löschen?'),
+        content: Text('„${exercise.name}" und alle Einträge löschen?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Löschen'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _db.deleteExercise(exercise.id!);
+      _loadExercises();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            const Text('Meine Geräte'),
+            const SizedBox(width: 8),
+            ValueListenableBuilder<bool>(
+              valueListenable: _db.isOnline,
+              builder: (_, online, __) => ValueListenableBuilder<int>(
+                valueListenable: _db.pendingCount,
+                builder: (_, pending, __) {
+                  if (online && pending == 0) return const SizedBox.shrink();
+                  return Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: online ? Colors.orange : Colors.red.shade400,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      online ? '↑$pending' : 'Offline',
+                      style:
+                          const TextStyle(fontSize: 11, color: Colors.white),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.ios_share),
+            tooltip: 'Alles exportieren',
+            onPressed: () => ExportService.exportAll(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Abmelden',
+            onPressed: () => _db.logout(),
+          ),
+        ],
+      ),
+      body: _exercises.isEmpty
+          ? const Center(
+              child: Text(
+                'Noch keine Geräte.\nTippe auf + um eins hinzuzufügen.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: Colors.grey),
+              ),
+            )
+          : ListView.builder(
+              itemCount: _exercises.length,
+              itemBuilder: (context, index) {
+                final exercise = _exercises[index];
+                return ListTile(
+                  leading: CircleAvatar(
+                    child: Icon(exercise.icon),
+                  ),
+                  title: Text(exercise.name),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteExercise(exercise),
+                  ),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ExerciseDetailScreen(exercise: exercise),
+                      ),
+                    );
+                    _loadExercises();
+                  },
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addExercise,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
