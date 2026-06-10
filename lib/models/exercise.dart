@@ -8,7 +8,20 @@ class Exercise {
   Exercise({this.id, required this.name, int? iconCode})
       : iconCode = iconCode ?? _guessIcon(name);
 
-  IconData get icon => IconData(iconCode, fontFamily: 'MaterialIcons');
+  IconData get icon => _iconByCodePoint[iconCode] ?? Icons.fitness_center;
+
+  static final Map<int, IconData> _iconByCodePoint = {
+    Icons.directions_walk.codePoint: Icons.directions_walk,
+    Icons.expand.codePoint: Icons.expand,
+    Icons.airline_seat_recline_normal.codePoint: Icons.airline_seat_recline_normal,
+    Icons.accessibility_new.codePoint: Icons.accessibility_new,
+    Icons.front_hand.codePoint: Icons.front_hand,
+    Icons.back_hand.codePoint: Icons.back_hand,
+    Icons.self_improvement.codePoint: Icons.self_improvement,
+    Icons.directions_run.codePoint: Icons.directions_run,
+    Icons.pedal_bike.codePoint: Icons.pedal_bike,
+    Icons.fitness_center.codePoint: Icons.fitness_center,
+  };
 
   Map<String, dynamic> toMap() {
     final map = <String, dynamic>{
