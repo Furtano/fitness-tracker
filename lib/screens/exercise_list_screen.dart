@@ -123,11 +123,12 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
             tooltip: 'Alles exportieren',
             onPressed: () => ExportService.exportAll(),
           ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Abmelden',
-            onPressed: () => _db.logout(),
-          ),
+          if (_db.serverStorageEnabled)
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Abmelden',
+              onPressed: () => _db.logout(),
+            ),
         ],
       ),
       body: _exercises.isEmpty

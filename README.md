@@ -18,6 +18,15 @@ samples, guidance on mobile development, and a full API reference.
 
 ## Backend server starten
 
+Die App speichert standardmaessig lokal (SharedPreferences).
+Server-Speicherung ist optional und kann per Build-Flag aktiviert werden:
+
+```bash
+flutter run --dart-define=ENABLE_SERVER_STORAGE=true
+```
+
+Ohne dieses Flag wird kein Login benoetigt und es werden keine Server-Requests ausgefuehrt.
+
 ```bash
 cd server
 dart pub get

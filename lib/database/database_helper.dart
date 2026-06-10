@@ -12,10 +12,13 @@ class DatabaseHelper {
   DatabaseHelper._internal();
 
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const _serverStorageEnabledByDefault =
+      bool.fromEnvironment('ENABLE_SERVER_STORAGE', defaultValue: false);
   static const _requestTimeout = Duration(seconds: 10);
 
+  bool _serverStorageEnabled = _serverStorageEnabledByDefault;
   String? _token;
-  final loggedIn = ValueNotifier<bool>(false);
+  final loggedIn = ValueNotifier<bool>(!_serverStorageEnabledByDefault);
   final isOnline = ValueNotifier<bool>(true);
   final pendingCount = ValueNotifier<int>(0);
 
@@ -72,9 +75,33 @@ class DatabaseHelper {
     return 'Keine Verbindung zum Server';
   }
 
+  bool get serverStorageEnabled => _serverStorageEnabled;
+
+  Future<void> setServerStorageEnabled(bool enabled) async {
+    if (_serverStorageEnabled == enabled) return;
+
+    _serverStorageEnabled = enabled;
+    if (!_serverStorageEnabled) {
+      _token = null;
+      loggedIn.value = true;
+      isOnline.value = true;
+      await _cache.clearPendingOps();
+      pendingCount.value = 0;
+      return;
+    }
+
+    loggedIn.value = _token != null;
+    isOnline.value = false;
+    pendingCount.value = (await _cache.getPendingOps()).length;
+  }
+
   // --- Auth ---
 
   Future<String?> register(String email, String password) async {
+    if (!_serverStorageEnabled) {
+      return 'Server-Speicherung ist deaktiviert.';
+    }
+
     try {
       final res = await _post('/api/register',
           body: {'email': email, 'password': password});
@@ -92,6 +119,10 @@ class DatabaseHelper {
   }
 
   Future<String?> login(String email, String password) async {
+    if (!_serverStorageEnabled) {
+      return 'Server-Speicherung ist deaktiviert.';
+    }
+
     try {
       final res = await _post('/api/login',
           body: {'email': email, 'password': password});
@@ -111,6 +142,8 @@ class DatabaseHelper {
   }
 
   void logout() {
+    if (!_serverStorageEnabled) return;
+
     _token = null;
     loggedIn.value = false;
     _cache.clear();
@@ -119,6 +152,8 @@ class DatabaseHelper {
   // --- Server-Sync im Hintergrund ---
 
   Future<void> _syncFromServer() async {
+    if (!_serverStorageEnabled) return;
+
     try {
       // Exercises vom Server holen und cachen
       final res = await _get('/api/exercises');
@@ -157,6 +192,8 @@ class DatabaseHelper {
 
   /// Pending Ops an Server senden. Wird nach erfolgreichen Requests aufgerufen.
   Future<void> syncPending() async {
+    if (!_serverStorageEnabled) return;
+
     final ops = await _cache.getPendingOps();
     if (ops.isEmpty) return;
 
@@ -197,6 +234,14 @@ class DatabaseHelper {
   // --- Exercises ---
 
   Future<int> insertExercise(Exercise exercise) async {
+    if (!_serverStorageEnabled) {
+      final id = exercise.id ?? await _cache.nextLocalId();
+      await _cache.addExercise(
+          Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode));
+      isOnline.value = true;
+      return id;
+    }
+
     try {
       final res = await _post('/api/exercises',
           body: {'name': exercise.name, 'iconCode': exercise.iconCode});
@@ -225,6 +270,11 @@ class DatabaseHelper {
   }
 
   Future<List<Exercise>> getExercises() async {
+    if (!_serverStorageEnabled) {
+      isOnline.value = true;
+      return _cache.getExercises();
+    }
+
     try {
       final res = await _get('/api/exercises');
       final list = jsonDecode(res.body) as List;
@@ -243,6 +293,13 @@ class DatabaseHelper {
   }
 
   Future<void> deleteExercise(int id) async {
+    if (!_serverStorageEnabled) {
+      await _cache.removeExercise(id);
+      await _refreshLocalTrainingDays();
+      isOnline.value = true;
+      return;
+    }
+
     // Sofort aus Cache löschen
     await _cache.removeExercise(id);
     try {
@@ -261,6 +318,20 @@ class DatabaseHelper {
   // --- Workout Entries ---
 
   Future<int> insertWorkoutEntry(WorkoutEntry entry) async {
+    if (!_serverStorageEnabled) {
+      final id = entry.id ?? await _cache.nextLocalId();
+      await _cache.addEntry(WorkoutEntry(
+        id: id,
+        exerciseId: entry.exerciseId,
+        weight: entry.weight,
+        reps: entry.reps,
+        date: entry.date,
+      ));
+      await _refreshLocalTrainingDays();
+      isOnline.value = true;
+      return id;
+    }
+
     try {
       final res = await _post('/api/entries',
           body: {
@@ -303,6 +374,11 @@ class DatabaseHelper {
   }
 
   Future<List<WorkoutEntry>> getEntriesForExercise(int exerciseId) async {
+    if (!_serverStorageEnabled) {
+      isOnline.value = true;
+      return _cache.getEntries(exerciseId);
+    }
+
     try {
       final res = await _get('/api/exercises/$exerciseId/entries');
       final list = jsonDecode(res.body) as List;
@@ -320,6 +396,17 @@ class DatabaseHelper {
   }
 
   Future<void> deleteWorkoutEntry(int id, {int? exerciseId}) async {
+    if (!_serverStorageEnabled) {
+      if (exerciseId != null) {
+        await _cache.removeEntry(exerciseId, id);
+      } else {
+        await _removeEntryFromAnyExercise(id);
+      }
+      await _refreshLocalTrainingDays();
+      isOnline.value = true;
+      return;
+    }
+
     // Aus Cache löschen
     if (exerciseId != null) {
       await _cache.removeEntry(exerciseId, id);
@@ -337,6 +424,12 @@ class DatabaseHelper {
   }
 
   Future<Set<DateTime>> getTrainingDays() async {
+    if (!_serverStorageEnabled) {
+      await _refreshLocalTrainingDays();
+      isOnline.value = true;
+      return _cache.getTrainingDays();
+    }
+
     try {
       final res = await _get('/api/training-days');
       final list = jsonDecode(res.body) as List;
@@ -351,6 +444,39 @@ class DatabaseHelper {
     } catch (_) {
       isOnline.value = false;
       return _cache.getTrainingDays();
+    }
+  }
+
+  Future<void> _refreshLocalTrainingDays() async {
+    final exercises = await _cache.getExercises();
+    final days = <DateTime>{};
+
+    for (final exercise in exercises) {
+      final id = exercise.id;
+      if (id == null) continue;
+
+      final entries = await _cache.getEntries(id);
+      for (final entry in entries) {
+        final date = entry.date;
+        days.add(DateTime(date.year, date.month, date.day));
+      }
+    }
+
+    await _cache.saveTrainingDays(days);
+  }
+
+  Future<void> _removeEntryFromAnyExercise(int entryId) async {
+    final exercises = await _cache.getExercises();
+    for (final exercise in exercises) {
+      final id = exercise.id;
+      if (id == null) continue;
+
+      final entries = await _cache.getEntries(id);
+      final hasEntry = entries.any((entry) => entry.id == entryId);
+      if (hasEntry) {
+        await _cache.removeEntry(id, entryId);
+        return;
+      }
     }
   }
 }
