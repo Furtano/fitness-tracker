@@ -23,6 +23,7 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
 
   Future<void> _loadExercises() async {
     final exercises = await _db.getExercises();
+    if (!mounted) return;
     setState(() => _exercises = exercises);
   }
 
@@ -79,9 +80,45 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
       ),
     );
 
+    if (!mounted) return;
+
     if (confirmed == true) {
-      await _db.deleteExercise(exercise.id!);
-      _loadExercises();
+      final index = _exercises.indexWhere((e) => e.id == exercise.id);
+      if (index >= 0) {
+        setState(() => _exercises.removeAt(index));
+      }
+
+      var undone = false;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      await messenger
+          .showSnackBar(
+            SnackBar(
+              content: Text('"${exercise.name}" geloescht'),
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: 'Rueckgaengig',
+                onPressed: () => undone = true,
+              ),
+            ),
+          )
+          .closed;
+
+      if (!mounted) return;
+      if (undone) {
+        if (index >= 0 && index <= _exercises.length) {
+          setState(() => _exercises.insert(index, exercise));
+        } else {
+          await _loadExercises();
+        }
+        return;
+      }
+
+      final id = exercise.id;
+      if (id != null) {
+        await _db.deleteExercise(id);
+      }
+      await _loadExercises();
     }
   }
 
@@ -136,40 +173,82 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
             ),
         ],
       ),
-      body: _exercises.isEmpty
-          ? const Center(
-              child: Text(
-                'Noch keine Geräte.\nTippe auf + um eins hinzuzufügen.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
-            )
-          : ListView.builder(
-              itemCount: _exercises.length,
-              itemBuilder: (context, index) {
-                final exercise = _exercises[index];
-                return ListTile(
-                  leading: CircleAvatar(
-                    child: Icon(exercise.icon),
-                  ),
-                  title: Text(exercise.name),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _deleteExercise(exercise),
-                  ),
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ExerciseDetailScreen(exercise: exercise),
+      body: ValueListenableBuilder<bool>(
+        valueListenable: _db.isOnline,
+        builder: (context, online, _) {
+          return ValueListenableBuilder<int>(
+            valueListenable: _db.pendingCount,
+            builder: (context, pending, __) {
+              final showSyncBanner = !online || pending > 0;
+              return Column(
+                children: [
+                  if (showSyncBanner)
+                    MaterialBanner(
+                      content: Text(
+                        online
+                            ? '$pending Aenderungen warten auf Sync.'
+                            : 'Offline-Modus: Aenderungen werden lokal gespeichert.',
                       ),
-                    );
-                    _loadExercises();
-                  },
-                );
-              },
-            ),
+                      leading: Icon(
+                        online ? Icons.sync_problem : Icons.cloud_off,
+                      ),
+                      actions: [
+                        if (pending > 0)
+                          TextButton(
+                            onPressed: () async {
+                              await _db.syncPending();
+                              await _loadExercises();
+                            },
+                            child: const Text('Jetzt sync'),
+                          ),
+                        TextButton(
+                          onPressed: _loadExercises,
+                          child: const Text('Aktualisieren'),
+                        ),
+                      ],
+                    ),
+                  Expanded(
+                    child: _exercises.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Noch keine Geräte.\nTippe auf + um eins hinzuzufügen.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 16, color: Colors.grey),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: _exercises.length,
+                            itemBuilder: (context, index) {
+                              final exercise = _exercises[index];
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  child: Icon(exercise.icon),
+                                ),
+                                title: Text(exercise.name),
+                                trailing: IconButton(
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => _deleteExercise(exercise),
+                                ),
+                                onTap: () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ExerciseDetailScreen(exercise: exercise),
+                                    ),
+                                  );
+                                  _loadExercises();
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addExercise,
         child: const Icon(Icons.add),

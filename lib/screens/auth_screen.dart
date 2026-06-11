@@ -13,13 +13,22 @@ class _AuthScreenState extends State<AuthScreen> {
   final _passwordCtrl = TextEditingController();
   bool _isLogin = true;
   bool _loading = false;
+  bool _obscurePassword = true;
+
+  static final RegExp _emailPattern =
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   Future<void> _submit() async {
     final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
 
-    if (email.isEmpty || password.length < 6) {
-      _showError('E-Mail eingeben und Passwort (mind. 6 Zeichen).');
+    if (!_emailPattern.hasMatch(email)) {
+      _showError('Bitte eine gueltige E-Mail-Adresse eingeben.');
+      return;
+    }
+
+    if (password.length < 6) {
+      _showError('Passwort muss mindestens 6 Zeichen haben.');
       return;
     }
 
@@ -73,17 +82,32 @@ class _AuthScreenState extends State<AuthScreen> {
                   prefixIcon: Icon(Icons.email),
                 ),
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _passwordCtrl,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Passwort',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.lock),
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.lock),
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() => _obscurePassword = !_obscurePassword);
+                    },
+                    tooltip: _obscurePassword
+                        ? 'Passwort anzeigen'
+                        : 'Passwort verbergen',
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility
+                          : Icons.visibility_off,
+                    ),
+                  ),
                 ),
-                obscureText: true,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
                 onSubmitted: (_) => _submit(),
               ),

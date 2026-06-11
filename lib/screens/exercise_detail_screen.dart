@@ -38,6 +38,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   Future<void> _loadEntries() async {
     final entries = await _db.getEntriesForExercise(widget.exercise.id!);
+    if (!mounted) return;
     setState(() => _entries = entries);
   }
 
@@ -193,8 +194,42 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   Future<void> _deleteEntry(WorkoutEntry entry) async {
-    await _db.deleteWorkoutEntry(entry.id!, exerciseId: widget.exercise.id!);
-    _loadEntries();
+    final index = _entries.indexWhere((e) => e.id == entry.id);
+    if (index >= 0) {
+      setState(() => _entries.removeAt(index));
+    }
+
+    var undone = false;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    await messenger
+        .showSnackBar(
+          SnackBar(
+            content: Text('${entry.weight} kg x ${entry.reps} Wdh geloescht'),
+            duration: const Duration(seconds: 4),
+            action: SnackBarAction(
+              label: 'Rueckgaengig',
+              onPressed: () => undone = true,
+            ),
+          ),
+        )
+        .closed;
+
+    if (!mounted) return;
+    if (undone) {
+      if (index >= 0 && index <= _entries.length) {
+        setState(() => _entries.insert(index, entry));
+      } else {
+        await _loadEntries();
+      }
+      return;
+    }
+
+    final id = entry.id;
+    if (id != null) {
+      await _db.deleteWorkoutEntry(id, exerciseId: widget.exercise.id!);
+    }
+    await _loadEntries();
   }
 
   @override
