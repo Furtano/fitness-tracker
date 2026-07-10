@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../database/database_helper.dart';
 import '../l10n/app_localizations.dart';
@@ -272,14 +273,28 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
 
   Future<void> _toggleStep(int index) async {
     final steps = [..._plan.steps];
+    final step = steps[index];
 
-    if (!steps[index].completed) {
-      final logged = await _logWorkoutForStep(steps[index]);
-      if (!logged) return;
+    if (!step.completed) {
+      final loggedWorkout = await _logWorkoutForStep(step);
+      if (loggedWorkout == null) return;
+      if (!mounted) return;
+
+      steps[index] = step.copyWith(
+        completed: true,
+        completedAt: loggedWorkout.date,
+        weight: loggedWorkout.weight,
+        reps: loggedWorkout.reps,
+      );
+    } else {
+      steps[index] = step.copyWith(
+        completed: false,
+        completedAt: null,
+        weight: null,
+        reps: null,
+      );
     }
-    if (!mounted) return;
 
-    steps[index] = steps[index].copyWith(completed: !steps[index].completed);
     setState(() {
       _plan = _plan.copyWith(steps: steps);
       if (steps[index].completed && index < steps.length - 1) {
@@ -290,15 +305,17 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
     });
   }
 
-  Future<bool> _logWorkoutForStep(TrainingPlanStep step) async {
+  Future<({DateTime date, int reps, double weight})?> _logWorkoutForStep(
+    TrainingPlanStep step,
+  ) async {
     final exercise = _exerciseFor(step.exerciseId);
-    if (exercise == null) return false;
+    if (exercise == null) return null;
 
     final weightUnit = AppLocaleScope.of(context).weightUnit;
     final entries = await DatabaseHelper().getEntriesForExercise(
       step.exerciseId,
     );
-    if (!mounted) return false;
+    if (!mounted) return null;
 
     final result = await showDialog<(double, int)?>(
       context: context,
@@ -312,17 +329,18 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
           ),
     );
 
-    if (result == null) return false;
+    if (result == null) return null;
     final (weight, reps) = result;
+    final date = DateTime.now();
     await DatabaseHelper().insertWorkoutEntry(
       WorkoutEntry(
         exerciseId: step.exerciseId,
         weight: weight,
         reps: reps,
-        date: DateTime.now(),
+        date: date,
       ),
     );
-    return true;
+    return (date: date, weight: weight, reps: reps);
   }
 
   double? _parseWeight(String value) {
@@ -338,22 +356,116 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
     return int.tryParse(digitsOnly);
   }
 
+  List<TrainingPlanStep> _renumberSteps(List<TrainingPlanStep> steps) {
+    return [for (var i = 0; i < steps.length; i++) steps[i].copyWith(order: i)];
+  }
+
+  List<TrainingPlanStep> _resetSteps(List<TrainingPlanStep> steps) {
+    return [
+      for (final step in steps)
+        step.copyWith(
+          completed: false,
+          completedAt: null,
+          weight: null,
+          reps: null,
+        ),
+    ];
+  }
+
+  int _nextOpenStepIndex(List<TrainingPlanStep> steps) {
+    final index = steps.indexWhere((step) => !step.completed);
+    return index == -1 ? 0 : index;
+  }
+
+  void _reorderSteps(int oldIndex, int newIndex) {
+    final steps = [..._plan.steps];
+    final moved = steps.removeAt(oldIndex);
+    steps.insert(newIndex, moved);
+    final orderedSteps = _renumberSteps(steps);
+
+    setState(() {
+      _plan = _plan.copyWith(steps: orderedSteps);
+      _currentIndex = _nextOpenStepIndex(orderedSteps);
+    });
+  }
+
   void _resetPlan() {
     setState(() {
-      _plan = _plan.copyWith(
-        steps: [
-          for (final step in _plan.steps) step.copyWith(completed: false),
-        ],
-      );
+      _plan = _plan.copyWith(steps: _resetSteps(_plan.steps));
       _currentIndex = 0;
     });
+  }
+
+  void _archivePlan() {
+    final completedRun = TrainingPlanRun(
+      completedAt: DateTime.now(),
+      steps: _renumberSteps(_plan.steps),
+    );
+    final archivedPlan = _plan.copyWith(
+      steps: _resetSteps(_plan.steps),
+      runs: [..._plan.runs, completedRun],
+    );
+    Navigator.pop(context, archivedPlan);
+  }
+
+  Widget _buildRunHistory(
+    AppLocalizations strings,
+    DateFormat dateFormat,
+    WeightUnit weightUnit,
+  ) {
+    final runs = _plan.runs.reversed.toList();
+
+    return ExpansionTile(
+      leading: const Icon(Icons.history),
+      title: Text(strings.trainingPlanRuns(_plan.runs.length)),
+      children:
+          runs.map((run) {
+            return ExpansionTile(
+              title: Text(
+                strings.trainingPlanRun(dateFormat.format(run.completedAt)),
+              ),
+              children:
+                  run.steps.map((step) {
+                    final exercise = _exerciseFor(step.exerciseId);
+                    final exerciseName =
+                        exercise == null
+                            ? strings.deletedExercise
+                            : strings.exerciseName(
+                              exercise.name,
+                              defaultNameKey: exercise.defaultNameKey,
+                            );
+                    final stepDate = step.completedAt;
+                    final stepWeight = step.weight;
+                    final stepReps = step.reps;
+
+                    return ListTile(
+                      dense: true,
+                      leading: Text('${step.order + 1}.'),
+                      title: Text(exerciseName),
+                      subtitle:
+                          stepDate != null &&
+                                  stepWeight != null &&
+                                  stepReps != null
+                              ? Text(
+                                '${dateFormat.format(stepDate)} · ${strings.entryTitle(stepWeight, stepReps, weightUnit)}',
+                              )
+                              : null,
+                    );
+                  }).toList(),
+            );
+          }).toList(),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
+    final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
     final completed = _plan.steps.where((step) => step.completed).length;
+    final planCompleted =
+        _plan.steps.isNotEmpty && completed == _plan.steps.length;
 
     return PopScope(
       canPop: false,
@@ -382,8 +494,12 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
+            if (_plan.runs.isNotEmpty)
+              _buildRunHistory(strings, dateFormat, weightUnit),
             Expanded(
-              child: ListView.builder(
+              child: ReorderableListView.builder(
+                buildDefaultDragHandles: false,
+                onReorderItem: _reorderSteps,
                 itemCount: _plan.steps.length,
                 itemBuilder: (context, index) {
                   final step = _plan.steps[index];
@@ -398,6 +514,7 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
                           );
 
                   return ListTile(
+                    key: ValueKey(step.exerciseId),
                     leading: CircleAvatar(
                       backgroundColor:
                           step.completed
@@ -422,13 +539,25 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
                           ? strings.currentTrainingStop
                           : strings.trainingStop(index + 1),
                     ),
-                    trailing: IconButton(
-                      icon: Icon(
-                        step.completed
-                            ? Icons.check_circle
-                            : Icons.radio_button_unchecked,
-                      ),
-                      onPressed: () => _toggleStep(index),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            step.completed
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
+                          ),
+                          onPressed: () => _toggleStep(index),
+                        ),
+                        ReorderableDragStartListener(
+                          index: index,
+                          child: const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Icon(Icons.drag_handle),
+                          ),
+                        ),
+                      ],
                     ),
                     onTap: () => _toggleStep(index),
                   );
@@ -440,9 +569,16 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
         bottomNavigationBar: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton.icon(
-            onPressed: () => Navigator.pop(context, _plan),
-            icon: const Icon(Icons.flag),
-            label: Text(strings.finishTrainingPlan),
+            onPressed:
+                planCompleted
+                    ? _archivePlan
+                    : () => Navigator.pop(context, _plan),
+            icon: Icon(planCompleted ? Icons.archive_outlined : Icons.flag),
+            label: Text(
+              planCompleted
+                  ? strings.archiveTrainingPlan
+                  : strings.finishTrainingPlan,
+            ),
           ),
         ),
       ),

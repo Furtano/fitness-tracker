@@ -94,6 +94,11 @@ class AppLocalizations {
   String get createExercisesFirst => _text('createExercisesFirst');
   String get currentTrainingStop => _text('currentTrainingStop');
   String get finishTrainingPlan => _text('finishTrainingPlan');
+  String get archiveTrainingPlan => _text('archiveTrainingPlan');
+  String trainingPlanRuns(int count) =>
+      _template('trainingPlanRuns', {'count': '$count'});
+  String trainingPlanRun(String date) =>
+      _template('trainingPlanRun', {'date': date});
   String get resetTrainingPlan => _text('resetTrainingPlan');
   String get deletedExercise => _text('deletedExercise');
   String get addTraining => _text('addTraining');
@@ -262,6 +267,9 @@ class AppLocalizations {
       'trainingStop': 'Stopp {index}',
       'currentTrainingStop': 'Aktueller Stopp',
       'finishTrainingPlan': 'Plan speichern',
+      'archiveTrainingPlan': 'Plan archivieren',
+      'trainingPlanRuns': '{count} Durchläufe',
+      'trainingPlanRun': 'Durchlauf vom {date}',
       'resetTrainingPlan': 'Plan zurücksetzen',
       'deletedExercise': 'Gelöschtes Gerät',
       'addTraining': 'Training eintragen',
@@ -328,6 +336,9 @@ class AppLocalizations {
       'trainingStop': 'Stop {index}',
       'currentTrainingStop': 'Current stop',
       'finishTrainingPlan': 'Save plan',
+      'archiveTrainingPlan': 'Archive plan',
+      'trainingPlanRuns': '{count} runs',
+      'trainingPlanRun': 'Run from {date}',
       'resetTrainingPlan': 'Reset plan',
       'deletedExercise': 'Deleted machine',
       'addTraining': 'Add training',
@@ -392,6 +403,9 @@ class AppLocalizations {
       'trainingStop': 'Parada {index}',
       'currentTrainingStop': 'Parada actual',
       'finishTrainingPlan': 'Guardar plan',
+      'archiveTrainingPlan': 'Archivar plan',
+      'trainingPlanRuns': '{count} rondas',
+      'trainingPlanRun': 'Ronda del {date}',
       'resetTrainingPlan': 'Restablecer plan',
       'deletedExercise': 'Máquina eliminada',
       'addTraining': 'Añadir entrenamiento',
