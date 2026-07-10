@@ -33,27 +33,26 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(strings.newExercise),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: strings.exerciseHint,
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(strings.newExercise),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(hintText: strings.exerciseHint),
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(strings.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+                child: Text(strings.save),
+              ),
+            ],
           ),
-          textCapitalization: TextCapitalization.sentences,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: Text(strings.save),
-          ),
-        ],
-      ),
     );
 
     if (name != null && name.isNotEmpty) {
@@ -70,21 +69,22 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
     );
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(strings.deleteQuestion),
-        content: Text(strings.deleteExerciseMessage(exerciseName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(strings.cancel),
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(strings.deleteQuestion),
+            content: Text(strings.deleteExerciseMessage(exerciseName)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(strings.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                child: Text(strings.delete),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: Text(strings.delete),
-          ),
-        ],
-      ),
     );
 
     if (!mounted) return;
@@ -132,6 +132,7 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
 
     return Scaffold(
       appBar: AppBar(
@@ -146,34 +147,42 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
             const SizedBox(width: 8),
             ValueListenableBuilder<bool>(
               valueListenable: _db.isOnline,
-              builder: (_, online, __) => ValueListenableBuilder<int>(
-                valueListenable: _db.pendingCount,
-                builder: (_, pending, __) {
-                  if (online && pending == 0) return const SizedBox.shrink();
-                  return Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: online ? Colors.orange : Colors.red.shade400,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      online ? '↑$pending' : 'Offline',
-                      style:
-                          const TextStyle(fontSize: 11, color: Colors.white),
-                    ),
-                  );
-                },
-              ),
+              builder:
+                  (context, online, child) => ValueListenableBuilder<int>(
+                    valueListenable: _db.pendingCount,
+                    builder: (context, pending, child) {
+                      if (online && pending == 0) {
+                        return const SizedBox.shrink();
+                      }
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: online ? Colors.orange : Colors.red.shade400,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          online ? '↑$pending' : 'Offline',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
             ),
           ],
         ),
         actions: [
+          const WeightUnitMenuButton(),
           const LanguageMenuButton(),
           IconButton(
             icon: const Icon(Icons.ios_share),
             tooltip: strings.exportAll,
-            onPressed: () => ExportService.exportAll(),
+            onPressed: () => ExportService.exportAll(weightUnit),
           ),
           if (_db.serverStorageEnabled)
             IconButton(
@@ -188,7 +197,7 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
         builder: (context, online, _) {
           return ValueListenableBuilder<int>(
             valueListenable: _db.pendingCount,
-            builder: (context, pending, __) {
+            builder: (context, pending, child) {
               final showSyncBanner = !online || pending > 0;
               return Column(
                 children: [
@@ -218,44 +227,50 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
                       ],
                     ),
                   Expanded(
-                    child: _exercises.isEmpty
-                        ? Center(
-                            child: Text(
-                              strings.emptyExercises,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 16, color: Colors.grey),
+                    child:
+                        _exercises.isEmpty
+                            ? Center(
+                              child: Text(
+                                strings.emptyExercises,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            )
+                            : ListView.builder(
+                              itemCount: _exercises.length,
+                              itemBuilder: (context, index) {
+                                final exercise = _exercises[index];
+                                final exerciseName = strings.exerciseName(
+                                  exercise.name,
+                                  defaultNameKey: exercise.defaultNameKey,
+                                );
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    child: Icon(exercise.icon),
+                                  ),
+                                  title: Text(exerciseName),
+                                  trailing: IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () => _deleteExercise(exercise),
+                                  ),
+                                  onTap: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) => ExerciseDetailScreen(
+                                              exercise: exercise,
+                                            ),
+                                      ),
+                                    );
+                                    _loadExercises();
+                                  },
+                                );
+                              },
                             ),
-                          )
-                        : ListView.builder(
-                            itemCount: _exercises.length,
-                            itemBuilder: (context, index) {
-                              final exercise = _exercises[index];
-                              final exerciseName = strings.exerciseName(
-                                exercise.name,
-                                defaultNameKey: exercise.defaultNameKey,
-                              );
-                              return ListTile(
-                                leading: CircleAvatar(
-                                  child: Icon(exercise.icon),
-                                ),
-                                title: Text(exerciseName),
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: () => _deleteExercise(exercise),
-                                ),
-                                onTap: () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          ExerciseDetailScreen(exercise: exercise),
-                                    ),
-                                  );
-                                  _loadExercises();
-                                },
-                              );
-                            },
-                          ),
                   ),
                 ],
               );

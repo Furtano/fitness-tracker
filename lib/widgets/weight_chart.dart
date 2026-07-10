@@ -6,8 +6,9 @@ import '../models/workout_entry.dart';
 
 class WeightChart extends StatelessWidget {
   final List<WorkoutEntry> entries;
+  final WeightUnit unit;
 
-  const WeightChart({super.key, required this.entries});
+  const WeightChart({super.key, required this.entries, required this.unit});
 
   @override
   Widget build(BuildContext context) {
@@ -15,13 +16,16 @@ class WeightChart extends StatelessWidget {
     final strings = AppLocalizations.of(context);
     final dateFormat = DateFormat('dd.MM', strings.dateLocale);
 
-    final spots = entries.asMap().entries.map((e) {
-      return FlSpot(e.key.toDouble(), e.value.weight);
-    }).toList();
+    final spots =
+        entries.asMap().entries.map((e) {
+          return FlSpot(e.key.toDouble(), unit.fromStoredKg(e.value.weight));
+        }).toList();
 
-    final weights = entries.map((e) => e.weight).toList();
-    final minY = (weights.reduce((a, b) => a < b ? a : b) - 5)
-        .clamp(0.0, double.infinity);
+    final weights = entries.map((e) => unit.fromStoredKg(e.weight)).toList();
+    final minY = (weights.reduce((a, b) => a < b ? a : b) - 5).clamp(
+      0.0,
+      double.infinity,
+    );
     final maxY = weights.reduce((a, b) => a > b ? a : b) + 5;
 
     return LineChart(
@@ -52,7 +56,10 @@ class WeightChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 30,
-              interval: (entries.length > 6) ? (entries.length / 5).ceil().toDouble() : 1,
+              interval:
+                  (entries.length > 6)
+                      ? (entries.length / 5).ceil().toDouble()
+                      : 1,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
                 if (index < 0 || index >= entries.length) {
@@ -90,7 +97,7 @@ class WeightChart extends StatelessWidget {
               return spots.map((spot) {
                 final entry = entries[spot.spotIndex];
                 return LineTooltipItem(
-                  '${strings.entryTitle(entry.weight, entry.reps)}\n${dateFormat.format(entry.date)}',
+                  '${strings.entryTitle(entry.weight, entry.reps, unit)}\n${dateFormat.format(entry.date)}',
                   TextStyle(
                     color: colorScheme.onPrimary,
                     fontWeight: FontWeight.bold,

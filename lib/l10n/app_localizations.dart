@@ -1,15 +1,36 @@
 import 'package:flutter/material.dart';
 
+enum WeightUnit {
+  kg,
+  lb;
+
+  static const _poundsPerKilogram = 2.2046226218;
+
+  String get label => switch (this) {
+    WeightUnit.kg => 'kg',
+    WeightUnit.lb => 'lb',
+  };
+
+  double fromStoredKg(double weightKg) => switch (this) {
+    WeightUnit.kg => weightKg,
+    WeightUnit.lb => weightKg * _poundsPerKilogram,
+  };
+
+  double toStoredKg(double displayWeight) => switch (this) {
+    WeightUnit.kg => displayWeight,
+    WeightUnit.lb => displayWeight / _poundsPerKilogram,
+  };
+
+  String formatStoredKg(double weightKg) =>
+      fromStoredKg(weightKg).toStringAsFixed(1);
+}
+
 class AppLocalizations {
   AppLocalizations(this.locale);
 
   final Locale locale;
 
-  static const supportedLocales = [
-    Locale('de'),
-    Locale('en'),
-    Locale('es'),
-  ];
+  static const supportedLocales = [Locale('de'), Locale('en'), Locale('es')];
 
   static const delegate = _AppLocalizationsDelegate();
 
@@ -68,6 +89,7 @@ class AppLocalizations {
   String get emptyExercises => _text('emptyExercises');
   String get addTraining => _text('addTraining');
   String get weightKg => _text('weightKg');
+  String get weightUnit => _text('weightUnit');
   String get reps => _text('reps');
   String get date => _text('date');
   String get invalidEntry => _text('invalidEntry');
@@ -109,41 +131,62 @@ class AppLocalizations {
     }
   }
 
-  String deleteExerciseMessage(String name) => _template(
-        'deleteExerciseMessage',
-        {'name': name},
-      );
+  String deleteExerciseMessage(String name) =>
+      _template('deleteExerciseMessage', {'name': name});
 
-  String exerciseDeleted(String name) => _template(
-        'exerciseDeleted',
-        {'name': name},
-      );
+  String exerciseDeleted(String name) =>
+      _template('exerciseDeleted', {'name': name});
 
-  String pendingSync(int count) => _template(
-        'pendingSync',
-        {'count': '$count'},
-      );
+  String pendingSync(int count) =>
+      _template('pendingSync', {'count': '$count'});
 
   String get offlineMode => _text('offlineMode');
 
-  String entryDeleted(double weight, int reps) => _template(
-        'entryDeleted',
-        {'weight': '$weight', 'reps': '$reps'},
-      );
+  WeightUnit get defaultWeightUnit {
+    return _languageCode == 'en' ? WeightUnit.lb : WeightUnit.kg;
+  }
 
-  String entryTitle(double weight, int reps) => _template(
-        'entryTitle',
-        {'weight': '$weight', 'reps': '$reps'},
-      );
+  String weightLabel(WeightUnit unit) =>
+      _template('weightLabel', {'unit': unit.label});
 
-  String recordDetail(double newValue, double oldValue, {required bool volume}) {
-    final unit = volume ? _text('volumeUnit') : 'kg';
-    final newText = volume ? newValue.toStringAsFixed(0) : newValue.toStringAsFixed(1);
-    final oldText = volume ? oldValue.toStringAsFixed(0) : oldValue.toStringAsFixed(1);
-    return _template(
-      'recordDetail',
-      {'new': newText, 'old': oldText, 'unit': unit},
-    );
+  String entryDeleted(double weight, int reps, WeightUnit unit) =>
+      _template('entryDeleted', {
+        'weight': unit.formatStoredKg(weight),
+        'unit': unit.label,
+        'reps': '$reps',
+      });
+
+  String entryTitle(double weight, int reps, WeightUnit unit) =>
+      _template('entryTitle', {
+        'weight': unit.formatStoredKg(weight),
+        'unit': unit.label,
+        'reps': '$reps',
+      });
+
+  String recordDetail(
+    double newValue,
+    double oldValue, {
+    required bool volume,
+    required WeightUnit unit,
+  }) {
+    final unitLabel = volume ? _volumeUnit(unit) : unit.label;
+    final newText =
+        volume
+            ? unit.fromStoredKg(newValue).toStringAsFixed(0)
+            : unit.formatStoredKg(newValue);
+    final oldText =
+        volume
+            ? unit.fromStoredKg(oldValue).toStringAsFixed(0)
+            : unit.formatStoredKg(oldValue);
+    return _template('recordDetail', {
+      'new': newText,
+      'old': oldText,
+      'unit': unitLabel,
+    });
+  }
+
+  String _volumeUnit(WeightUnit unit) {
+    return _template('volumeUnit', {'unit': unit.label});
   }
 
   String trainingDaysThisMonth(int count) {
@@ -193,15 +236,19 @@ class AppLocalizations {
       'emptyExercises': 'Noch keine Geräte.\nTippe auf + um eins hinzuzufügen.',
       'addTraining': 'Training eintragen',
       'weightKg': 'Gewicht (kg)',
+      'weightUnit': 'Gewichtseinheit',
+      'weightLabel': 'Gewicht ({unit})',
       'reps': 'Wiederholungen',
       'date': 'Datum',
-      'invalidEntry': 'Bitte gültige Werte eingeben (Gewicht > 0, Wiederholungen > 0).',
+      'invalidEntry':
+          'Bitte gültige Werte eingeben (Gewicht > 0, Wiederholungen > 0).',
       'personalRecord': 'Persönlicher Rekord!',
       'keepGoing': 'Weiter so!',
       'exportCsv': 'CSV exportieren',
-      'emptyEntries': 'Noch keine Einträge.\nTippe auf + um Gewicht einzutragen.',
-      'entryDeleted': '{weight} kg x {reps} Wdh gelöscht',
-      'entryTitle': '{weight} kg × {reps} Wdh',
+      'emptyEntries':
+          'Noch keine Einträge.\nTippe auf + um Gewicht einzutragen.',
+      'entryDeleted': '{weight} {unit} x {reps} Wdh gelöscht',
+      'entryTitle': '{weight} {unit} × {reps} Wdh',
       'trainingCalendar': 'Trainingskalender',
       'password': 'Passwort',
       'showPassword': 'Passwort anzeigen',
@@ -217,7 +264,7 @@ class AppLocalizations {
       'newVolumeRecord': 'Neues Volumen-PR!',
       'previous': 'vorher',
       'recordDetail': '{new} {unit} (vorher: {old} {unit})',
-      'volumeUnit': 'kg·Wdh',
+      'volumeUnit': '{unit}·Wdh',
     },
     'en': {
       'language': 'Language',
@@ -243,6 +290,8 @@ class AppLocalizations {
       'emptyExercises': 'No machines yet.\nTap + to add one.',
       'addTraining': 'Add training',
       'weightKg': 'Weight (kg)',
+      'weightUnit': 'Weight unit',
+      'weightLabel': 'Weight ({unit})',
       'reps': 'Reps',
       'date': 'Date',
       'invalidEntry': 'Enter valid values (weight > 0, reps > 0).',
@@ -250,8 +299,8 @@ class AppLocalizations {
       'keepGoing': 'Keep going!',
       'exportCsv': 'Export CSV',
       'emptyEntries': 'No entries yet.\nTap + to add a weight.',
-      'entryDeleted': '{weight} kg x {reps} reps deleted',
-      'entryTitle': '{weight} kg × {reps} reps',
+      'entryDeleted': '{weight} {unit} x {reps} reps deleted',
+      'entryTitle': '{weight} {unit} × {reps} reps',
       'trainingCalendar': 'Training calendar',
       'password': 'Password',
       'showPassword': 'Show password',
@@ -267,7 +316,7 @@ class AppLocalizations {
       'newVolumeRecord': 'New volume PR!',
       'previous': 'previous',
       'recordDetail': '{new} {unit} (previous: {old} {unit})',
-      'volumeUnit': 'kg reps',
+      'volumeUnit': '{unit} reps',
     },
     'es': {
       'language': 'Idioma',
@@ -293,6 +342,8 @@ class AppLocalizations {
       'emptyExercises': 'Aún no hay máquinas.\nToca + para añadir una.',
       'addTraining': 'Añadir entrenamiento',
       'weightKg': 'Peso (kg)',
+      'weightUnit': 'Unidad de peso',
+      'weightLabel': 'Peso ({unit})',
       'reps': 'Repeticiones',
       'date': 'Fecha',
       'invalidEntry': 'Introduce valores válidos (peso > 0, repeticiones > 0).',
@@ -300,8 +351,8 @@ class AppLocalizations {
       'keepGoing': '¡Sigue así!',
       'exportCsv': 'Exportar CSV',
       'emptyEntries': 'Aún no hay entradas.\nToca + para añadir peso.',
-      'entryDeleted': '{weight} kg x {reps} repeticiones eliminadas',
-      'entryTitle': '{weight} kg × {reps} repeticiones',
+      'entryDeleted': '{weight} {unit} x {reps} repeticiones eliminadas',
+      'entryTitle': '{weight} {unit} × {reps} repeticiones',
       'trainingCalendar': 'Calendario de entrenamiento',
       'password': 'Contraseña',
       'showPassword': 'Mostrar contraseña',
@@ -317,7 +368,7 @@ class AppLocalizations {
       'newVolumeRecord': '¡Nuevo PR de volumen!',
       'previous': 'antes',
       'recordDetail': '{new} {unit} (antes: {old} {unit})',
-      'volumeUnit': 'kg rep',
+      'volumeUnit': '{unit} rep',
     },
   };
 
@@ -403,11 +454,15 @@ class AppLocaleScope extends InheritedWidget {
     super.key,
     required this.locale,
     required this.setLocale,
+    required this.weightUnit,
+    required this.setWeightUnit,
     required super.child,
   });
 
   final Locale locale;
   final ValueChanged<Locale> setLocale;
+  final WeightUnit weightUnit;
+  final ValueChanged<WeightUnit> setWeightUnit;
 
   static AppLocaleScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppLocaleScope>();
@@ -417,7 +472,42 @@ class AppLocaleScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppLocaleScope oldWidget) {
-    return locale != oldWidget.locale;
+    return locale != oldWidget.locale || weightUnit != oldWidget.weightUnit;
+  }
+}
+
+class WeightUnitMenuButton extends StatelessWidget {
+  const WeightUnitMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppLocaleScope.of(context);
+    final strings = AppLocalizations.of(context);
+
+    return PopupMenuButton<WeightUnit>(
+      icon: const Icon(Icons.monitor_weight_outlined),
+      tooltip: strings.weightUnit,
+      initialValue: scope.weightUnit,
+      onSelected: scope.setWeightUnit,
+      itemBuilder: (context) {
+        return WeightUnit.values.map((unit) {
+          final selected = unit == scope.weightUnit;
+          return PopupMenuItem(
+            value: unit,
+            child: Row(
+              children: [
+                Icon(
+                  selected ? Icons.check : Icons.monitor_weight_outlined,
+                  size: 18,
+                ),
+                const SizedBox(width: 12),
+                Text(unit.label),
+              ],
+            ),
+          );
+        }).toList();
+      },
+    );
   }
 }
 
@@ -441,10 +531,7 @@ class LanguageMenuButton extends StatelessWidget {
             value: locale,
             child: Row(
               children: [
-                Icon(
-                  selected ? Icons.check : Icons.language,
-                  size: 18,
-                ),
+                Icon(selected ? Icons.check : Icons.language, size: 18),
                 const SizedBox(width: 12),
                 Text(AppLocalizations.languageName(locale)),
               ],
@@ -456,7 +543,8 @@ class LanguageMenuButton extends StatelessWidget {
   }
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override

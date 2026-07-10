@@ -10,27 +10,29 @@ import 'screens/calendar_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting();
-  
+
   // Force load and validate cache from disk before anything else
   await _bootValidation();
-  
+
   runApp(const FitnessTrackerApp());
 }
 
 Future<void> _bootValidation() async {
   final cache = LocalCache();
-  
+
   debugPrint('🔄 Boot validation starting...');
-  
+
   // Give time for previous session's writes to flush to disk
   // Hot restart needs more time than hot reload
   await Future.delayed(const Duration(milliseconds: 1000));
-  
+
   // Try to load with retries
   for (int attempt = 0; attempt < 3; attempt++) {
     try {
       final exercises = await cache.getExercises();
-      debugPrint('✓ Boot validation success: loaded ${exercises.length} exercises');
+      debugPrint(
+        '✓ Boot validation success: loaded ${exercises.length} exercises',
+      );
       return;
     } catch (e) {
       debugPrint('✗ Boot validation attempt ${attempt + 1} failed: $e');
@@ -51,9 +53,11 @@ class FitnessTrackerApp extends StatefulWidget {
 
 class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
   static const _localeKey = 'app_locale';
+  static const _weightUnitKey = 'weight_unit';
 
   final _prefs = SharedPreferencesAsync();
   Locale _locale = const Locale('de');
+  WeightUnit _weightUnit = WeightUnit.kg;
 
   @override
   void initState() {
@@ -63,19 +67,47 @@ class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
 
   Future<void> _loadLocale() async {
     final languageCode = await _prefs.getString(_localeKey);
-    if (!mounted || languageCode == null) return;
-    if (!AppLocalizations.supportedLocales.any(
-      (locale) => locale.languageCode == languageCode,
-    )) {
-      return;
-    }
-    setState(() => _locale = Locale(languageCode));
+    final storedUnit = await _prefs.getString(_weightUnitKey);
+    if (!mounted) return;
+
+    final locale =
+        languageCode != null &&
+                AppLocalizations.supportedLocales.any(
+                  (locale) => locale.languageCode == languageCode,
+                )
+            ? Locale(languageCode)
+            : _locale;
+    setState(() {
+      _locale = locale;
+      _weightUnit =
+          _parseWeightUnit(storedUnit) ??
+          AppLocalizations(locale).defaultWeightUnit;
+    });
   }
 
   Future<void> _setLocale(Locale locale) async {
     if (locale.languageCode == _locale.languageCode) return;
-    setState(() => _locale = locale);
+    final defaultUnit = AppLocalizations(locale).defaultWeightUnit;
+    setState(() {
+      _locale = locale;
+      _weightUnit = defaultUnit;
+    });
     await _prefs.setString(_localeKey, locale.languageCode);
+    await _prefs.setString(_weightUnitKey, defaultUnit.name);
+  }
+
+  Future<void> _setWeightUnit(WeightUnit unit) async {
+    if (unit == _weightUnit) return;
+    setState(() => _weightUnit = unit);
+    await _prefs.setString(_weightUnitKey, unit.name);
+  }
+
+  WeightUnit? _parseWeightUnit(String? value) {
+    if (value == null) return null;
+    for (final unit in WeightUnit.values) {
+      if (unit.name == value) return unit;
+    }
+    return null;
   }
 
   @override
@@ -83,6 +115,8 @@ class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
     return AppLocaleScope(
       locale: _locale,
       setLocale: _setLocale,
+      weightUnit: _weightUnit,
+      setWeightUnit: _setWeightUnit,
       child: MaterialApp(
         title: 'Fitness Tracker',
         debugShowCheckedModeBanner: false,
@@ -141,9 +175,7 @@ class _AuthGateState extends State<_AuthGate> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
+            body: Center(child: CircularProgressIndicator()),
           );
         }
         return const HomeScreen();
@@ -162,10 +194,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
-  final _screens = const [
-    ExerciseListScreen(),
-    CalendarScreen(),
-  ];
+  final _screens = const [ExerciseListScreen(), CalendarScreen()];
 
   @override
   Widget build(BuildContext context) {

@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/exercise.dart';
 import '../models/workout_entry.dart';
 import '../database/database_helper.dart';
@@ -10,11 +11,16 @@ class ExportService {
 
   /// CSV für eine einzelne Übung exportieren.
   static Future<void> exportExercise(
-      Exercise exercise, List<WorkoutEntry> entries) async {
+    Exercise exercise,
+    List<WorkoutEntry> entries,
+    WeightUnit unit,
+  ) async {
     final csv = StringBuffer();
-    csv.writeln('Datum;Gewicht (kg);Wiederholungen');
+    csv.writeln('Datum;Gewicht (${unit.label});Wiederholungen');
     for (final e in entries) {
-      csv.writeln('${_dateFormat.format(e.date)};${e.weight};${e.reps}');
+      csv.writeln(
+        '${_dateFormat.format(e.date)};${unit.formatStoredKg(e.weight)};${e.reps}',
+      );
     }
 
     final fileName =
@@ -23,21 +29,23 @@ class ExportService {
   }
 
   /// CSV für alle Übungen + Einträge exportieren.
-  static Future<void> exportAll() async {
+  static Future<void> exportAll(WeightUnit unit) async {
     final db = DatabaseHelper();
     final exercises = await db.getExercises();
 
     final csv = StringBuffer();
-    csv.writeln('Gerät;Datum;Gewicht (kg);Wiederholungen');
+    csv.writeln('Gerät;Datum;Gewicht (${unit.label});Wiederholungen');
     for (final exercise in exercises) {
       final entries = await db.getEntriesForExercise(exercise.id!);
       for (final e in entries) {
         csv.writeln(
-            '${_escapeCsv(exercise.name)};${_dateFormat.format(e.date)};${e.weight};${e.reps}');
+          '${_escapeCsv(exercise.name)};${_dateFormat.format(e.date)};${unit.formatStoredKg(e.weight)};${e.reps}',
+        );
       }
     }
 
-    final fileName = 'Trainingshistorie_${_fileDate.format(DateTime.now())}.csv';
+    final fileName =
+        'Trainingshistorie_${_fileDate.format(DateTime.now())}.csv';
     await _shareFile(fileName, csv.toString());
   }
 

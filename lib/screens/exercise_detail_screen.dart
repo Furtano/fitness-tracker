@@ -44,9 +44,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   Future<void> _addEntry() async {
     final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
     final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
     // Pre-fill with last entry's values
-    final lastWeight = _entries.isNotEmpty ? _entries.last.weight.toString() : '';
+    final lastWeight =
+        _entries.isNotEmpty
+            ? weightUnit.formatStoredKg(_entries.last.weight)
+            : '';
     final lastReps = _entries.isNotEmpty ? _entries.last.reps.toString() : '';
     final weightController = TextEditingController(text: lastWeight);
     final repsController = TextEditingController(text: lastReps);
@@ -54,78 +58,86 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
     final result = await showDialog<(double, int, DateTime)?>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(strings.addTraining),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: weightController,
-                autofocus: true,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: strings.weightKg,
-                  suffixText: 'kg',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: repsController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: strings.reps,
-                ),
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: ctx,
-                    initialDate: selectedDate,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now(),
-                  );
-                  if (picked != null) {
-                    setDialogState(() => selectedDate = picked);
-                  }
-                },
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: null,
-                    suffixIcon: Icon(Icons.calendar_today),
-                  ).copyWith(labelText: strings.date),
-                  child: Text(dateFormat.format(selectedDate)),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(strings.cancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                final weight = _parseWeight(weightController.text);
-                final reps = _parseReps(repsController.text);
-                if (weight != null && weight > 0 && reps != null && reps > 0) {
-                  Navigator.pop(ctx, (weight, reps, selectedDate));
-                  return;
-                }
-
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(
-                    content: Text(strings.invalidEntry),
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (ctx, setDialogState) => AlertDialog(
+                  title: Text(strings.addTraining),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: weightController,
+                        autofocus: true,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: strings.weightLabel(weightUnit),
+                          suffixText: weightUnit.label,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: repsController,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(labelText: strings.reps),
+                      ),
+                      const SizedBox(height: 16),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: selectedDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now(),
+                          );
+                          if (picked != null) {
+                            setDialogState(() => selectedDate = picked);
+                          }
+                        },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: null,
+                            suffixIcon: Icon(Icons.calendar_today),
+                          ).copyWith(labelText: strings.date),
+                          child: Text(dateFormat.format(selectedDate)),
+                        ),
+                      ),
+                    ],
                   ),
-                );
-              },
-              child: Text(strings.save),
-            ),
-          ],
-        ),
-      ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(strings.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () {
+                        final displayWeight = _parseWeight(
+                          weightController.text,
+                        );
+                        final reps = _parseReps(repsController.text);
+                        if (displayWeight != null &&
+                            displayWeight > 0 &&
+                            reps != null &&
+                            reps > 0) {
+                          Navigator.pop(ctx, (
+                            weightUnit.toStoredKg(displayWeight),
+                            reps,
+                            selectedDate,
+                          ));
+                          return;
+                        }
+
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(content: Text(strings.invalidEntry)),
+                        );
+                      },
+                      child: Text(strings.save),
+                    ),
+                  ],
+                ),
+          ),
     );
 
     if (result != null) {
@@ -165,45 +177,57 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   void _showPrDialog(List<PersonalRecord> prs) {
     final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Text('🏆', style: TextStyle(fontSize: 48)),
-        title: Text(strings.personalRecord),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: prs
-              .map((pr) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      children: [
-                        Text(
-                          pr.type == PrType.weight
-                            ? strings.newWeightRecord
-                            : strings.newVolumeRecord,
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
-                        Text(strings.recordDetail(
-                          pr.newValue,
-                          pr.oldValue,
-                          volume: pr.type == PrType.volume,
-                        )),
-                      ],
-                    ),
-                  ))
-              .toList(),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(strings.keepGoing),
+      builder:
+          (ctx) => AlertDialog(
+            icon: const Text('🏆', style: TextStyle(fontSize: 48)),
+            title: Text(strings.personalRecord),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children:
+                  prs
+                      .map(
+                        (pr) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            children: [
+                              Text(
+                                pr.type == PrType.weight
+                                    ? strings.newWeightRecord
+                                    : strings.newVolumeRecord,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                strings.recordDetail(
+                                  pr.newValue,
+                                  pr.oldValue,
+                                  volume: pr.type == PrType.volume,
+                                  unit: weightUnit,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(strings.keepGoing),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
   Future<void> _deleteEntry(WorkoutEntry entry) async {
     final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
     final index = _entries.indexWhere((e) => e.id == entry.id);
     if (index >= 0) {
       setState(() => _entries.removeAt(index));
@@ -215,7 +239,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     await messenger
         .showSnackBar(
           SnackBar(
-            content: Text(strings.entryDeleted(entry.weight, entry.reps)),
+            content: Text(
+              strings.entryDeleted(entry.weight, entry.reps, weightUnit),
+            ),
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
               label: strings.undo,
@@ -245,6 +271,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
     final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
     final exerciseName = strings.exerciseName(
       widget.exercise.name,
@@ -258,9 +285,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           if (_entries.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.ios_share),
-                tooltip: strings.exportCsv,
-              onPressed: () =>
-                  ExportService.exportExercise(widget.exercise, _entries),
+              tooltip: strings.exportCsv,
+              onPressed:
+                  () => ExportService.exportExercise(
+                    widget.exercise,
+                    _entries,
+                    weightUnit,
+                  ),
             ),
         ],
       ),
@@ -268,78 +299,87 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         children: [
           _entries.isEmpty
               ? Center(
-                  child: Text(
-                    strings.emptyEntries,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                )
+                child: Text(
+                  strings.emptyEntries,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+              )
               : Column(
-                  children: [
-                    if (_entries.length >= 2)
-                      SizedBox(
-                        height: 250,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: WeightChart(entries: _entries),
-                        ),
-                      ),
-                    if (_entries.length >= 2) const Divider(),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: _entries.length,
-                        itemBuilder: (context, index) {
-                          final entry = _entries[_entries.length - 1 - index];
-                          final isPr =
-                              PrService.isWeightPr(entry, _entries);
-                          return Dismissible(
-                            key: ValueKey(entry.id),
-                            direction: DismissDirection.endToStart,
-                            background: Container(
-                              color: Colors.red,
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 16),
-                              child:
-                                  const Icon(Icons.delete, color: Colors.white),
-                            ),
-                            onDismissed: (_) => _deleteEntry(entry),
-                            child: ListTile(
-                              title: Row(
-                                children: [
-                                  Text(strings.entryTitle(entry.weight, entry.reps)),
-                                  if (isPr) ...[
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.amber,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Text(
-                                        'PR',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black87,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              subtitle: Text(dateFormat.format(entry.date)),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => _deleteEntry(entry),
-                              ),
-                            ),
-                          );
-                        },
+                children: [
+                  if (_entries.length >= 2)
+                    SizedBox(
+                      height: 250,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: WeightChart(entries: _entries, unit: weightUnit),
                       ),
                     ),
-                  ],
-                ),
+                  if (_entries.length >= 2) const Divider(),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: _entries.length,
+                      itemBuilder: (context, index) {
+                        final entry = _entries[_entries.length - 1 - index];
+                        final isPr = PrService.isWeightPr(entry, _entries);
+                        return Dismissible(
+                          key: ValueKey(entry.id),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            color: Colors.red,
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 16),
+                            child: const Icon(
+                              Icons.delete,
+                              color: Colors.white,
+                            ),
+                          ),
+                          onDismissed: (_) => _deleteEntry(entry),
+                          child: ListTile(
+                            title: Row(
+                              children: [
+                                Text(
+                                  strings.entryTitle(
+                                    entry.weight,
+                                    entry.reps,
+                                    weightUnit,
+                                  ),
+                                ),
+                                if (isPr) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      'PR',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            subtitle: Text(dateFormat.format(entry.date)),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _deleteEntry(entry),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
           Align(
             alignment: Alignment.topCenter,
             child: ConfettiWidget(
