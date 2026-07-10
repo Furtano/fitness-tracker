@@ -197,8 +197,8 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
   final _screens = const [
-    ExerciseListScreen(),
     TrainingPlanScreen(),
+    ExerciseListScreen(),
     CalendarScreen(),
   ];
 
@@ -215,12 +215,12 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.fitness_center),
-            label: strings.exercises,
-          ),
-          NavigationDestination(
             icon: const Icon(Icons.route),
             label: strings.trainingPlans,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.fitness_center),
+            label: strings.exercises,
           ),
           NavigationDestination(
             icon: const Icon(Icons.calendar_month),
