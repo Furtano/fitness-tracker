@@ -1,0 +1,476 @@
+import 'package:flutter/material.dart';
+
+class AppLocalizations {
+  AppLocalizations(this.locale);
+
+  final Locale locale;
+
+  static const supportedLocales = [
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+  ];
+
+  static const delegate = _AppLocalizationsDelegate();
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static String languageName(Locale locale) {
+    switch (locale.languageCode) {
+      case 'en':
+        return 'English';
+      case 'es':
+        return 'Español';
+      case 'de':
+      default:
+        return 'Deutsch';
+    }
+  }
+
+  String get _languageCode {
+    if (['de', 'en', 'es'].contains(locale.languageCode)) {
+      return locale.languageCode;
+    }
+    return 'de';
+  }
+
+  String get dateLocale {
+    switch (_languageCode) {
+      case 'en':
+        return 'en_US';
+      case 'es':
+        return 'es_ES';
+      case 'de':
+      default:
+        return 'de_DE';
+    }
+  }
+
+  String get appTitle => 'Fitness Tracker';
+  String get language => _text('language');
+  String get exercises => _text('exercises');
+  String get calendar => _text('calendar');
+  String get server => _text('server');
+  String get local => _text('local');
+  String get newExercise => _text('newExercise');
+  String get exerciseHint => _text('exerciseHint');
+  String get cancel => _text('cancel');
+  String get save => _text('save');
+  String get deleteQuestion => _text('deleteQuestion');
+  String get delete => _text('delete');
+  String get undo => _text('undo');
+  String get exportAll => _text('exportAll');
+  String get logout => _text('logout');
+  String get syncNow => _text('syncNow');
+  String get refresh => _text('refresh');
+  String get emptyExercises => _text('emptyExercises');
+  String get addTraining => _text('addTraining');
+  String get weightKg => _text('weightKg');
+  String get reps => _text('reps');
+  String get date => _text('date');
+  String get invalidEntry => _text('invalidEntry');
+  String get personalRecord => _text('personalRecord');
+  String get keepGoing => _text('keepGoing');
+  String get exportCsv => _text('exportCsv');
+  String get emptyEntries => _text('emptyEntries');
+  String get trainingCalendar => _text('trainingCalendar');
+  String get emailInvalid => _text('emailInvalid');
+  String get passwordTooShort => _text('passwordTooShort');
+  String get serverConnectionFailed => _text('serverConnectionFailed');
+  String get email => 'E-Mail';
+  String get password => _text('password');
+  String get showPassword => _text('showPassword');
+  String get hidePassword => _text('hidePassword');
+  String get login => _text('login');
+  String get register => _text('register');
+  String get registerPrompt => _text('registerPrompt');
+  String get loginPrompt => _text('loginPrompt');
+  String get newWeightRecord => _text('newWeightRecord');
+  String get newVolumeRecord => _text('newVolumeRecord');
+  String get previous => _text('previous');
+
+  String exerciseName(String name, {String? defaultNameKey}) {
+    final key = defaultNameKey ?? _defaultExerciseKeyByGermanName[name];
+    if (key == null) return name;
+    return _defaultExerciseNames[_languageCode]?[key] ?? name;
+  }
+
+  List<String> get weekdays {
+    switch (_languageCode) {
+      case 'en':
+        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      case 'es':
+        return ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+      case 'de':
+      default:
+        return ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    }
+  }
+
+  String deleteExerciseMessage(String name) => _template(
+        'deleteExerciseMessage',
+        {'name': name},
+      );
+
+  String exerciseDeleted(String name) => _template(
+        'exerciseDeleted',
+        {'name': name},
+      );
+
+  String pendingSync(int count) => _template(
+        'pendingSync',
+        {'count': '$count'},
+      );
+
+  String get offlineMode => _text('offlineMode');
+
+  String entryDeleted(double weight, int reps) => _template(
+        'entryDeleted',
+        {'weight': '$weight', 'reps': '$reps'},
+      );
+
+  String entryTitle(double weight, int reps) => _template(
+        'entryTitle',
+        {'weight': '$weight', 'reps': '$reps'},
+      );
+
+  String recordDetail(double newValue, double oldValue, {required bool volume}) {
+    final unit = volume ? _text('volumeUnit') : 'kg';
+    final newText = volume ? newValue.toStringAsFixed(0) : newValue.toStringAsFixed(1);
+    final oldText = volume ? oldValue.toStringAsFixed(0) : oldValue.toStringAsFixed(1);
+    return _template(
+      'recordDetail',
+      {'new': newText, 'old': oldText, 'unit': unit},
+    );
+  }
+
+  String trainingDaysThisMonth(int count) {
+    switch (_languageCode) {
+      case 'en':
+        return '$count ${count == 1 ? 'training day' : 'training days'} this month';
+      case 'es':
+        return '$count ${count == 1 ? 'día de entrenamiento' : 'días de entrenamiento'} este mes';
+      case 'de':
+      default:
+        return '$count ${count == 1 ? 'Trainingstag' : 'Trainingstage'} diesen Monat';
+    }
+  }
+
+  String _template(String key, Map<String, String> values) {
+    var text = _text(key);
+    for (final entry in values.entries) {
+      text = text.replaceAll('{${entry.key}}', entry.value);
+    }
+    return text;
+  }
+
+  String _text(String key) => _localizedValues[_languageCode]![key]!;
+
+  static const Map<String, Map<String, String>> _localizedValues = {
+    'de': {
+      'language': 'Sprache',
+      'exercises': 'Geräte',
+      'calendar': 'Kalender',
+      'server': 'Server',
+      'local': 'Lokal',
+      'newExercise': 'Neues Gerät',
+      'exerciseHint': 'z.B. Beinpresse, Latzug...',
+      'cancel': 'Abbrechen',
+      'save': 'Speichern',
+      'deleteQuestion': 'Löschen?',
+      'deleteExerciseMessage': '"{name}" und alle Einträge löschen?',
+      'delete': 'Löschen',
+      'exerciseDeleted': '"{name}" gelöscht',
+      'undo': 'Rückgängig',
+      'exportAll': 'Alles exportieren',
+      'logout': 'Abmelden',
+      'pendingSync': '{count} Änderungen warten auf Sync.',
+      'offlineMode': 'Offline-Modus: Änderungen werden lokal gespeichert.',
+      'syncNow': 'Jetzt sync',
+      'refresh': 'Aktualisieren',
+      'emptyExercises': 'Noch keine Geräte.\nTippe auf + um eins hinzuzufügen.',
+      'addTraining': 'Training eintragen',
+      'weightKg': 'Gewicht (kg)',
+      'reps': 'Wiederholungen',
+      'date': 'Datum',
+      'invalidEntry': 'Bitte gültige Werte eingeben (Gewicht > 0, Wiederholungen > 0).',
+      'personalRecord': 'Persönlicher Rekord!',
+      'keepGoing': 'Weiter so!',
+      'exportCsv': 'CSV exportieren',
+      'emptyEntries': 'Noch keine Einträge.\nTippe auf + um Gewicht einzutragen.',
+      'entryDeleted': '{weight} kg x {reps} Wdh gelöscht',
+      'entryTitle': '{weight} kg × {reps} Wdh',
+      'trainingCalendar': 'Trainingskalender',
+      'password': 'Passwort',
+      'showPassword': 'Passwort anzeigen',
+      'hidePassword': 'Passwort verbergen',
+      'login': 'Anmelden',
+      'register': 'Registrieren',
+      'registerPrompt': 'Noch kein Konto? Registrieren',
+      'loginPrompt': 'Schon ein Konto? Anmelden',
+      'emailInvalid': 'Bitte eine gültige E-Mail-Adresse eingeben.',
+      'passwordTooShort': 'Passwort muss mindestens 6 Zeichen haben.',
+      'serverConnectionFailed': 'Verbindung zum Server fehlgeschlagen.',
+      'newWeightRecord': 'Neuer Gewichtsrekord!',
+      'newVolumeRecord': 'Neues Volumen-PR!',
+      'previous': 'vorher',
+      'recordDetail': '{new} {unit} (vorher: {old} {unit})',
+      'volumeUnit': 'kg·Wdh',
+    },
+    'en': {
+      'language': 'Language',
+      'exercises': 'Machines',
+      'calendar': 'Calendar',
+      'server': 'Server',
+      'local': 'Local',
+      'newExercise': 'New machine',
+      'exerciseHint': 'e.g. leg press, lat pulldown...',
+      'cancel': 'Cancel',
+      'save': 'Save',
+      'deleteQuestion': 'Delete?',
+      'deleteExerciseMessage': 'Delete "{name}" and all entries?',
+      'delete': 'Delete',
+      'exerciseDeleted': '"{name}" deleted',
+      'undo': 'Undo',
+      'exportAll': 'Export all',
+      'logout': 'Log out',
+      'pendingSync': '{count} changes waiting to sync.',
+      'offlineMode': 'Offline mode: changes are saved locally.',
+      'syncNow': 'Sync now',
+      'refresh': 'Refresh',
+      'emptyExercises': 'No machines yet.\nTap + to add one.',
+      'addTraining': 'Add training',
+      'weightKg': 'Weight (kg)',
+      'reps': 'Reps',
+      'date': 'Date',
+      'invalidEntry': 'Enter valid values (weight > 0, reps > 0).',
+      'personalRecord': 'Personal record!',
+      'keepGoing': 'Keep going!',
+      'exportCsv': 'Export CSV',
+      'emptyEntries': 'No entries yet.\nTap + to add a weight.',
+      'entryDeleted': '{weight} kg x {reps} reps deleted',
+      'entryTitle': '{weight} kg × {reps} reps',
+      'trainingCalendar': 'Training calendar',
+      'password': 'Password',
+      'showPassword': 'Show password',
+      'hidePassword': 'Hide password',
+      'login': 'Log in',
+      'register': 'Register',
+      'registerPrompt': 'No account yet? Register',
+      'loginPrompt': 'Already have an account? Log in',
+      'emailInvalid': 'Enter a valid email address.',
+      'passwordTooShort': 'Password must be at least 6 characters.',
+      'serverConnectionFailed': 'Connection to the server failed.',
+      'newWeightRecord': 'New weight record!',
+      'newVolumeRecord': 'New volume PR!',
+      'previous': 'previous',
+      'recordDetail': '{new} {unit} (previous: {old} {unit})',
+      'volumeUnit': 'kg reps',
+    },
+    'es': {
+      'language': 'Idioma',
+      'exercises': 'Máquinas',
+      'calendar': 'Calendario',
+      'server': 'Servidor',
+      'local': 'Local',
+      'newExercise': 'Nueva máquina',
+      'exerciseHint': 'p. ej. prensa de piernas, jalón...',
+      'cancel': 'Cancelar',
+      'save': 'Guardar',
+      'deleteQuestion': '¿Eliminar?',
+      'deleteExerciseMessage': '¿Eliminar "{name}" y todas las entradas?',
+      'delete': 'Eliminar',
+      'exerciseDeleted': '"{name}" eliminada',
+      'undo': 'Deshacer',
+      'exportAll': 'Exportar todo',
+      'logout': 'Cerrar sesión',
+      'pendingSync': '{count} cambios esperan sincronización.',
+      'offlineMode': 'Modo sin conexión: los cambios se guardan localmente.',
+      'syncNow': 'Sincronizar',
+      'refresh': 'Actualizar',
+      'emptyExercises': 'Aún no hay máquinas.\nToca + para añadir una.',
+      'addTraining': 'Añadir entrenamiento',
+      'weightKg': 'Peso (kg)',
+      'reps': 'Repeticiones',
+      'date': 'Fecha',
+      'invalidEntry': 'Introduce valores válidos (peso > 0, repeticiones > 0).',
+      'personalRecord': '¡Récord personal!',
+      'keepGoing': '¡Sigue así!',
+      'exportCsv': 'Exportar CSV',
+      'emptyEntries': 'Aún no hay entradas.\nToca + para añadir peso.',
+      'entryDeleted': '{weight} kg x {reps} repeticiones eliminadas',
+      'entryTitle': '{weight} kg × {reps} repeticiones',
+      'trainingCalendar': 'Calendario de entrenamiento',
+      'password': 'Contraseña',
+      'showPassword': 'Mostrar contraseña',
+      'hidePassword': 'Ocultar contraseña',
+      'login': 'Iniciar sesión',
+      'register': 'Registrarse',
+      'registerPrompt': '¿No tienes cuenta? Regístrate',
+      'loginPrompt': '¿Ya tienes cuenta? Inicia sesión',
+      'emailInvalid': 'Introduce una dirección de correo válida.',
+      'passwordTooShort': 'La contraseña debe tener al menos 6 caracteres.',
+      'serverConnectionFailed': 'Error al conectar con el servidor.',
+      'newWeightRecord': '¡Nuevo récord de peso!',
+      'newVolumeRecord': '¡Nuevo PR de volumen!',
+      'previous': 'antes',
+      'recordDetail': '{new} {unit} (antes: {old} {unit})',
+      'volumeUnit': 'kg rep',
+    },
+  };
+
+  static const Map<String, String> _defaultExerciseKeyByGermanName = {
+    'Latzug': 'latPulldown',
+    'Brustpresse': 'chestPress',
+    'Beinpresse': 'legPress',
+    'Beinstrecker': 'legExtension',
+    'Beinbeuger': 'legCurl',
+    'Schulterpresse': 'shoulderPress',
+    'Rudermaschine': 'rowingMachine',
+    'Butterfly': 'pecDeck',
+    'Reverse Butterfly': 'reversePecDeck',
+    'Kabelzug': 'cableMachine',
+    'Bauchmaschine': 'abMachine',
+    'Rückenstrecker': 'backExtension',
+    'Adduktorenmaschine': 'adductorMachine',
+    'Abduktorenmaschine': 'abductorMachine',
+    'Laufband': 'treadmill',
+    'Ergometer': 'ergometer',
+  };
+
+  static const Map<String, Map<String, String>> _defaultExerciseNames = {
+    'de': {
+      'latPulldown': 'Latzug',
+      'chestPress': 'Brustpresse',
+      'legPress': 'Beinpresse',
+      'legExtension': 'Beinstrecker',
+      'legCurl': 'Beinbeuger',
+      'shoulderPress': 'Schulterpresse',
+      'rowingMachine': 'Rudermaschine',
+      'pecDeck': 'Butterfly',
+      'reversePecDeck': 'Reverse Butterfly',
+      'cableMachine': 'Kabelzug',
+      'abMachine': 'Bauchmaschine',
+      'backExtension': 'Rückenstrecker',
+      'adductorMachine': 'Adduktorenmaschine',
+      'abductorMachine': 'Abduktorenmaschine',
+      'treadmill': 'Laufband',
+      'ergometer': 'Ergometer',
+    },
+    'en': {
+      'latPulldown': 'Lat pulldown',
+      'chestPress': 'Chest press',
+      'legPress': 'Leg press',
+      'legExtension': 'Leg extension',
+      'legCurl': 'Leg curl',
+      'shoulderPress': 'Shoulder press',
+      'rowingMachine': 'Rowing machine',
+      'pecDeck': 'Pec deck',
+      'reversePecDeck': 'Reverse pec deck',
+      'cableMachine': 'Cable machine',
+      'abMachine': 'Ab machine',
+      'backExtension': 'Back extension',
+      'adductorMachine': 'Adductor machine',
+      'abductorMachine': 'Abductor machine',
+      'treadmill': 'Treadmill',
+      'ergometer': 'Stationary bike',
+    },
+    'es': {
+      'latPulldown': 'Jalón al pecho',
+      'chestPress': 'Press de pecho',
+      'legPress': 'Prensa de piernas',
+      'legExtension': 'Extensión de piernas',
+      'legCurl': 'Curl de piernas',
+      'shoulderPress': 'Press de hombros',
+      'rowingMachine': 'Máquina de remo',
+      'pecDeck': 'Contractora de pecho',
+      'reversePecDeck': 'Contractora inversa',
+      'cableMachine': 'Máquina de poleas',
+      'abMachine': 'Máquina abdominal',
+      'backExtension': 'Extensión lumbar',
+      'adductorMachine': 'Máquina de aductores',
+      'abductorMachine': 'Máquina de abductores',
+      'treadmill': 'Cinta de correr',
+      'ergometer': 'Bicicleta estática',
+    },
+  };
+}
+
+class AppLocaleScope extends InheritedWidget {
+  const AppLocaleScope({
+    super.key,
+    required this.locale,
+    required this.setLocale,
+    required super.child,
+  });
+
+  final Locale locale;
+  final ValueChanged<Locale> setLocale;
+
+  static AppLocaleScope of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppLocaleScope>();
+    assert(scope != null, 'AppLocaleScope not found in widget tree');
+    return scope!;
+  }
+
+  @override
+  bool updateShouldNotify(AppLocaleScope oldWidget) {
+    return locale != oldWidget.locale;
+  }
+}
+
+class LanguageMenuButton extends StatelessWidget {
+  const LanguageMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppLocaleScope.of(context);
+    final strings = AppLocalizations.of(context);
+
+    return PopupMenuButton<Locale>(
+      icon: const Icon(Icons.language),
+      tooltip: strings.language,
+      initialValue: scope.locale,
+      onSelected: scope.setLocale,
+      itemBuilder: (context) {
+        return AppLocalizations.supportedLocales.map((locale) {
+          final selected = locale.languageCode == scope.locale.languageCode;
+          return PopupMenuItem(
+            value: locale,
+            child: Row(
+              children: [
+                Icon(
+                  selected ? Icons.check : Icons.language,
+                  size: 18,
+                ),
+                const SizedBox(width: 12),
+                Text(AppLocalizations.languageName(locale)),
+              ],
+            ),
+          );
+        }).toList();
+      },
+    );
+  }
+}
+
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) {
+    return AppLocalizations.supportedLocales.any(
+      (supportedLocale) => supportedLocale.languageCode == locale.languageCode,
+    );
+  }
+
+  @override
+  Future<AppLocalizations> load(Locale locale) async {
+    return AppLocalizations(locale);
+  }
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}

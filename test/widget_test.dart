@@ -6,11 +6,21 @@ import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:fitness_tracker/main.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferencesAsyncPlatform.instance = _FakeSharedPreferencesAsync();
+  late _FakeSharedPreferencesAsync fakePreferences;
+
+  setUp(() async {
+    fakePreferences = _FakeSharedPreferencesAsync();
+    SharedPreferencesAsyncPlatform.instance = fakePreferences;
+    const options = SharedPreferencesOptions();
+    await fakePreferences.setString(
+      'cached_exercises',
+      '[{"id":1,"name":"Latzug","iconCode":58933}]',
+      options,
+    );
+    await fakePreferences.setInt('default_exercises_seed_version', 1, options);
   });
 
-  testWidgets('App starts and renders root widget', (
+  testWidgets('App starts and renders localized root widget', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const FitnessTrackerApp());
@@ -19,7 +29,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FitnessTrackerApp), findsOneWidget);
-    expect(find.text('Latzug'), findsOneWidget);
+    expect(find.text('Geräte'), findsWidgets);
+    expect(find.text('Kalender'), findsOneWidget);
+  });
+
+  testWidgets('Existing default exercises render in selected language', (
+    WidgetTester tester,
+  ) async {
+    await fakePreferences.setString(
+      'app_locale',
+      'en',
+      const SharedPreferencesOptions(),
+    );
+
+    await tester.pumpWidget(const FitnessTrackerApp());
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lat pulldown'), findsOneWidget);
+    expect(find.text('Latzug'), findsNothing);
   });
 }
 

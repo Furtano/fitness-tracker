@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
+import '../l10n/app_localizations.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -40,8 +41,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final monthName = DateFormat('MMMM yyyy', 'de_DE').format(_currentMonth);
+    final monthName = DateFormat('MMMM yyyy', strings.dateLocale).format(_currentMonth);
     final today = DateTime.now();
     final todayNorm = DateTime(today.year, today.month, today.day);
 
@@ -59,7 +61,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Trainingskalender'),
+        title: Text(strings.trainingCalendar),
+        actions: const [LanguageMenuButton()],
       ),
       body: Column(
         children: [
@@ -88,7 +91,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
-              children: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+              children: strings.weekdays
                   .map((d) => Expanded(
                         child: Center(
                           child: Text(
@@ -171,7 +174,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     Icon(Icons.fitness_center, color: colorScheme.primary),
                     const SizedBox(width: 12),
                     Text(
-                      '$trainedCount ${trainedCount == 1 ? 'Trainingstag' : 'Trainingstage'} diesen Monat',
+                      strings.trainingDaysThisMonth(trainedCount),
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ],

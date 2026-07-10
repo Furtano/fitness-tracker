@@ -2,6 +2,7 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
+import '../l10n/app_localizations.dart';
 import '../models/exercise.dart';
 import '../models/workout_entry.dart';
 import '../widgets/weight_chart.dart';
@@ -20,7 +21,6 @@ class ExerciseDetailScreen extends StatefulWidget {
 class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   final _db = DatabaseHelper();
   List<WorkoutEntry> _entries = [];
-  final _dateFormat = DateFormat('dd.MM.yyyy');
   late final ConfettiController _confetti;
 
   @override
@@ -43,6 +43,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   Future<void> _addEntry() async {
+    final strings = AppLocalizations.of(context);
+    final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
     // Pre-fill with last entry's values
     final lastWeight = _entries.isNotEmpty ? _entries.last.weight.toString() : '';
     final lastReps = _entries.isNotEmpty ? _entries.last.reps.toString() : '';
@@ -54,7 +56,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Training eintragen'),
+          title: Text(strings.addTraining),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -63,8 +65,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 autofocus: true,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Gewicht (kg)',
+                decoration: InputDecoration(
+                  labelText: strings.weightKg,
                   suffixText: 'kg',
                 ),
               ),
@@ -72,8 +74,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               TextField(
                 controller: repsController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Wiederholungen',
+                decoration: InputDecoration(
+                  labelText: strings.reps,
                 ),
               ),
               const SizedBox(height: 16),
@@ -91,10 +93,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 },
                 child: InputDecorator(
                   decoration: const InputDecoration(
-                    labelText: 'Datum',
+                    labelText: null,
                     suffixIcon: Icon(Icons.calendar_today),
-                  ),
-                  child: Text(_dateFormat.format(selectedDate)),
+                  ).copyWith(labelText: strings.date),
+                  child: Text(dateFormat.format(selectedDate)),
                 ),
               ),
             ],
@@ -102,7 +104,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Abbrechen'),
+              child: Text(strings.cancel),
             ),
             FilledButton(
               onPressed: () {
@@ -114,13 +116,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 }
 
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                        'Bitte gueltige Werte eingeben (Gewicht > 0, Wiederholungen > 0).'),
+                  SnackBar(
+                    content: Text(strings.invalidEntry),
                   ),
                 );
               },
-              child: const Text('Speichern'),
+              child: Text(strings.save),
             ),
           ],
         ),
@@ -163,11 +164,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   void _showPrDialog(List<PersonalRecord> prs) {
+    final strings = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Text('🏆', style: TextStyle(fontSize: 48)),
-        title: const Text('Persönlicher Rekord!'),
+        title: Text(strings.personalRecord),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: prs
@@ -175,9 +177,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Column(
                       children: [
-                        Text(pr.label,
+                        Text(
+                          pr.type == PrType.weight
+                            ? strings.newWeightRecord
+                            : strings.newVolumeRecord,
                             style: const TextStyle(fontWeight: FontWeight.bold)),
-                        Text(pr.detail),
+                        Text(strings.recordDetail(
+                          pr.newValue,
+                          pr.oldValue,
+                          volume: pr.type == PrType.volume,
+                        )),
                       ],
                     ),
                   ))
@@ -186,7 +195,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Weiter so! 💪'),
+            child: Text(strings.keepGoing),
           ),
         ],
       ),
@@ -194,6 +203,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   Future<void> _deleteEntry(WorkoutEntry entry) async {
+    final strings = AppLocalizations.of(context);
     final index = _entries.indexWhere((e) => e.id == entry.id);
     if (index >= 0) {
       setState(() => _entries.removeAt(index));
@@ -205,10 +215,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     await messenger
         .showSnackBar(
           SnackBar(
-            content: Text('${entry.weight} kg x ${entry.reps} Wdh geloescht'),
+            content: Text(strings.entryDeleted(entry.weight, entry.reps)),
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
-              label: 'Rueckgaengig',
+              label: strings.undo,
               onPressed: () => undone = true,
             ),
           ),
@@ -234,14 +244,21 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
+    final exerciseName = strings.exerciseName(
+      widget.exercise.name,
+      defaultNameKey: widget.exercise.defaultNameKey,
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.exercise.name),
+        title: Text(exerciseName),
         actions: [
           if (_entries.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.ios_share),
-              tooltip: 'CSV exportieren',
+                tooltip: strings.exportCsv,
               onPressed: () =>
                   ExportService.exportExercise(widget.exercise, _entries),
             ),
@@ -250,11 +267,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       body: Stack(
         children: [
           _entries.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
-                    'Noch keine Einträge.\nTippe auf + um Gewicht einzutragen.',
+                    strings.emptyEntries,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                    style: const TextStyle(fontSize: 16, color: Colors.grey),
                   ),
                 )
               : Column(
@@ -289,7 +306,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                             child: ListTile(
                               title: Row(
                                 children: [
-                                  Text('${entry.weight} kg × ${entry.reps} Wdh'),
+                                  Text(strings.entryTitle(entry.weight, entry.reps)),
                                   if (isPr) ...[
                                     const SizedBox(width: 8),
                                     Container(
@@ -311,7 +328,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                                   ],
                                 ],
                               ),
-                              subtitle: Text(_dateFormat.format(entry.date)),
+                              subtitle: Text(dateFormat.format(entry.date)),
                               trailing: IconButton(
                                 icon: const Icon(Icons.delete_outline),
                                 onPressed: () => _deleteEntry(entry),

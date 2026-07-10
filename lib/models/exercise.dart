@@ -4,8 +4,9 @@ class Exercise {
   final int? id;
   final String name;
   final int iconCode;
+  final String? defaultNameKey;
 
-  Exercise({this.id, required this.name, int? iconCode})
+  Exercise({this.id, required this.name, int? iconCode, this.defaultNameKey})
       : iconCode = iconCode ?? _guessIcon(name);
 
   IconData get icon => _iconByCodePoint[iconCode] ?? Icons.fitness_center;
@@ -29,6 +30,7 @@ class Exercise {
       'iconCode': iconCode,
     };
     if (id != null) map['id'] = id;
+    if (defaultNameKey != null) map['defaultNameKey'] = defaultNameKey;
     return map;
   }
 
@@ -44,6 +46,7 @@ class Exercise {
       iconCode: rawIconCode is num
           ? rawIconCode.toInt()
           : (rawIconCode is String ? int.tryParse(rawIconCode) : null),
+      defaultNameKey: map['defaultNameKey'] as String?,
     );
   }
 

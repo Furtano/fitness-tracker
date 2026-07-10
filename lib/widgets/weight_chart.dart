@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/workout_entry.dart';
 
 class WeightChart extends StatelessWidget {
@@ -11,7 +12,8 @@ class WeightChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final dateFormat = DateFormat('dd.MM');
+    final strings = AppLocalizations.of(context);
+    final dateFormat = DateFormat('dd.MM', strings.dateLocale);
 
     final spots = entries.asMap().entries.map((e) {
       return FlSpot(e.key.toDouble(), e.value.weight);
@@ -88,7 +90,7 @@ class WeightChart extends StatelessWidget {
               return spots.map((spot) {
                 final entry = entries[spot.spotIndex];
                 return LineTooltipItem(
-                  '${entry.weight} kg × ${entry.reps} Wdh\n${dateFormat.format(entry.date)}',
+                  '${strings.entryTitle(entry.weight, entry.reps)}\n${dateFormat.format(entry.date)}',
                   TextStyle(
                     color: colorScheme.onPrimary,
                     fontWeight: FontWeight.bold,

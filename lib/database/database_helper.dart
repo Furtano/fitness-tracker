@@ -23,22 +23,22 @@ class DatabaseHelper {
   final pendingCount = ValueNotifier<int>(0);
 
   static final List<Exercise> _defaultExercises = [
-    Exercise(name: 'Latzug'),
-    Exercise(name: 'Brustpresse'),
-    Exercise(name: 'Beinpresse'),
-    Exercise(name: 'Beinstrecker'),
-    Exercise(name: 'Beinbeuger'),
-    Exercise(name: 'Schulterpresse'),
-    Exercise(name: 'Rudermaschine'),
-    Exercise(name: 'Butterfly'),
-    Exercise(name: 'Reverse Butterfly'),
-    Exercise(name: 'Kabelzug'),
-    Exercise(name: 'Bauchmaschine'),
-    Exercise(name: 'Rückenstrecker'),
-    Exercise(name: 'Adduktorenmaschine'),
-    Exercise(name: 'Abduktorenmaschine'),
-    Exercise(name: 'Laufband'),
-    Exercise(name: 'Ergometer'),
+    Exercise(name: 'Latzug', defaultNameKey: 'latPulldown'),
+    Exercise(name: 'Brustpresse', defaultNameKey: 'chestPress'),
+    Exercise(name: 'Beinpresse', defaultNameKey: 'legPress'),
+    Exercise(name: 'Beinstrecker', defaultNameKey: 'legExtension'),
+    Exercise(name: 'Beinbeuger', defaultNameKey: 'legCurl'),
+    Exercise(name: 'Schulterpresse', defaultNameKey: 'shoulderPress'),
+    Exercise(name: 'Rudermaschine', defaultNameKey: 'rowingMachine'),
+    Exercise(name: 'Butterfly', defaultNameKey: 'pecDeck'),
+    Exercise(name: 'Reverse Butterfly', defaultNameKey: 'reversePecDeck'),
+    Exercise(name: 'Kabelzug', defaultNameKey: 'cableMachine'),
+    Exercise(name: 'Bauchmaschine', defaultNameKey: 'abMachine'),
+    Exercise(name: 'Rückenstrecker', defaultNameKey: 'backExtension'),
+    Exercise(name: 'Adduktorenmaschine', defaultNameKey: 'adductorMachine'),
+    Exercise(name: 'Abduktorenmaschine', defaultNameKey: 'abductorMachine'),
+    Exercise(name: 'Laufband', defaultNameKey: 'treadmill'),
+    Exercise(name: 'Ergometer', defaultNameKey: 'ergometer'),
   ];
 
   final _cache = LocalCache();
@@ -277,7 +277,12 @@ class DatabaseHelper {
     if (!_serverStorageEnabled) {
       final id = exercise.id ?? await _cache.nextLocalId();
       await _cache.addExercise(
-        Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode),
+        Exercise(
+          id: id,
+          name: exercise.name,
+          iconCode: exercise.iconCode,
+          defaultNameKey: exercise.defaultNameKey,
+        ),
       );
       isOnline.value = true;
       return id;
@@ -291,7 +296,12 @@ class DatabaseHelper {
       final id = (jsonDecode(res.body) as Map)['id'] as int;
       // Cache aktualisieren
       await _cache.addExercise(
-        Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode),
+        Exercise(
+          id: id,
+          name: exercise.name,
+          iconCode: exercise.iconCode,
+          defaultNameKey: exercise.defaultNameKey,
+        ),
       );
       isOnline.value = true;
       await syncPending();
@@ -304,6 +314,7 @@ class DatabaseHelper {
         id: localId,
         name: exercise.name,
         iconCode: exercise.iconCode,
+        defaultNameKey: exercise.defaultNameKey,
       );
       await _cache.addExercise(localExercise);
       await _cache.addPendingOp({
@@ -357,7 +368,12 @@ class DatabaseHelper {
 
       final id = await _cache.nextLocalId();
       await _cache.addExercise(
-        Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode),
+        Exercise(
+          id: id,
+          name: exercise.name,
+          iconCode: exercise.iconCode,
+          defaultNameKey: exercise.defaultNameKey,
+        ),
       );
     }
     await _cache.markDefaultExercisesSeedVersion(_defaultExercisesSeedVersion);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
+import '../l10n/app_localizations.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -19,16 +20,17 @@ class _AuthScreenState extends State<AuthScreen> {
       RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   Future<void> _submit() async {
+    final strings = AppLocalizations.of(context);
     final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
 
     if (!_emailPattern.hasMatch(email)) {
-      _showError('Bitte eine gueltige E-Mail-Adresse eingeben.');
+      _showError(strings.emailInvalid);
       return;
     }
 
     if (password.length < 6) {
-      _showError('Passwort muss mindestens 6 Zeichen haben.');
+      _showError(strings.passwordTooShort);
       return;
     }
 
@@ -41,7 +43,7 @@ class _AuthScreenState extends State<AuthScreen> {
           : await db.register(email, password);
       if (error != null) _showError(error);
     } catch (e) {
-      _showError('Verbindung zum Server fehlgeschlagen.');
+      _showError(strings.serverConnectionFailed);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -61,6 +63,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
@@ -89,7 +93,7 @@ class _AuthScreenState extends State<AuthScreen> {
               TextField(
                 controller: _passwordCtrl,
                 decoration: InputDecoration(
-                  labelText: 'Passwort',
+                  labelText: strings.password,
                   border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.lock),
                   suffixIcon: IconButton(
@@ -97,8 +101,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       setState(() => _obscurePassword = !_obscurePassword);
                     },
                     tooltip: _obscurePassword
-                        ? 'Passwort anzeigen'
-                        : 'Passwort verbergen',
+                      ? strings.showPassword
+                      : strings.hidePassword,
                     icon: Icon(
                       _obscurePassword
                           ? Icons.visibility
@@ -122,14 +126,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(_isLogin ? 'Anmelden' : 'Registrieren'),
+                      : Text(_isLogin ? strings.login : strings.register),
                 ),
               ),
               TextButton(
                 onPressed: () => setState(() => _isLogin = !_isLogin),
                 child: Text(_isLogin
-                    ? 'Noch kein Konto? Registrieren'
-                    : 'Schon ein Konto? Anmelden'),
+                    ? strings.registerPrompt
+                    : strings.loginPrompt),
               ),
             ],
           ),

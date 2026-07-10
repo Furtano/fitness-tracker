@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
+import '../l10n/app_localizations.dart';
 import '../models/exercise.dart';
 import '../services/export_service.dart';
 import 'exercise_detail_screen.dart';
@@ -28,27 +29,28 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
   }
 
   Future<void> _addExercise() async {
+    final strings = AppLocalizations.of(context);
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Neues Gerät'),
+        title: Text(strings.newExercise),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'z.B. Beinpresse, Latzug…',
+          decoration: InputDecoration(
+            hintText: strings.exerciseHint,
           ),
           textCapitalization: TextCapitalization.sentences,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Abbrechen'),
+            child: Text(strings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Speichern'),
+            child: Text(strings.save),
           ),
         ],
       ),
@@ -61,20 +63,25 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
   }
 
   Future<void> _deleteExercise(Exercise exercise) async {
+    final strings = AppLocalizations.of(context);
+    final exerciseName = strings.exerciseName(
+      exercise.name,
+      defaultNameKey: exercise.defaultNameKey,
+    );
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Löschen?'),
-        content: Text('„${exercise.name}" und alle Einträge löschen?'),
+        title: Text(strings.deleteQuestion),
+        content: Text(strings.deleteExerciseMessage(exerciseName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
+            child: Text(strings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Löschen'),
+            child: Text(strings.delete),
           ),
         ],
       ),
@@ -94,10 +101,10 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
       await messenger
           .showSnackBar(
             SnackBar(
-              content: Text('"${exercise.name}" geloescht'),
+              content: Text(strings.exerciseDeleted(exerciseName)),
               duration: const Duration(seconds: 4),
               action: SnackBarAction(
-                label: 'Rueckgaengig',
+                label: strings.undo,
                 onPressed: () => undone = true,
               ),
             ),
@@ -124,14 +131,16 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
           children: [
-            const Text('Meine Geräte'),
+            Text(strings.exercises),
             const SizedBox(width: 8),
             Text(
-              '${_db.serverStorageEnabled ? 'Server' : 'Lokal'}:${_exercises.length}',
+              '${_db.serverStorageEnabled ? strings.server : strings.local}:${_exercises.length}',
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
             const SizedBox(width: 8),
@@ -160,15 +169,16 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
           ],
         ),
         actions: [
+          const LanguageMenuButton(),
           IconButton(
             icon: const Icon(Icons.ios_share),
-            tooltip: 'Alles exportieren',
+            tooltip: strings.exportAll,
             onPressed: () => ExportService.exportAll(),
           ),
           if (_db.serverStorageEnabled)
             IconButton(
               icon: const Icon(Icons.logout),
-              tooltip: 'Abmelden',
+              tooltip: strings.logout,
               onPressed: () => _db.logout(),
             ),
         ],
@@ -186,8 +196,8 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
                     MaterialBanner(
                       content: Text(
                         online
-                            ? '$pending Aenderungen warten auf Sync.'
-                            : 'Offline-Modus: Aenderungen werden lokal gespeichert.',
+                            ? strings.pendingSync(pending)
+                            : strings.offlineMode,
                       ),
                       leading: Icon(
                         online ? Icons.sync_problem : Icons.cloud_off,
@@ -199,32 +209,36 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
                               await _db.syncPending();
                               await _loadExercises();
                             },
-                            child: const Text('Jetzt sync'),
+                            child: Text(strings.syncNow),
                           ),
                         TextButton(
                           onPressed: _loadExercises,
-                          child: const Text('Aktualisieren'),
+                          child: Text(strings.refresh),
                         ),
                       ],
                     ),
                   Expanded(
                     child: _exercises.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                              'Noch keine Geräte.\nTippe auf + um eins hinzuzufügen.',
+                              strings.emptyExercises,
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 16, color: Colors.grey),
+                              style: const TextStyle(fontSize: 16, color: Colors.grey),
                             ),
                           )
                         : ListView.builder(
                             itemCount: _exercises.length,
                             itemBuilder: (context, index) {
                               final exercise = _exercises[index];
+                              final exerciseName = strings.exerciseName(
+                                exercise.name,
+                                defaultNameKey: exercise.defaultNameKey,
+                              );
                               return ListTile(
                                 leading: CircleAvatar(
                                   child: Icon(exercise.icon),
                                 ),
-                                title: Text(exercise.name),
+                                title: Text(exerciseName),
                                 trailing: IconButton(
                                   icon: const Icon(Icons.delete_outline),
                                   onPressed: () => _deleteExercise(exercise),
