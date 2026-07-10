@@ -12,8 +12,7 @@ class DatabaseHelper {
   DatabaseHelper._internal();
 
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
-  static const _serverStorageEnabledByDefault =
-      bool.fromEnvironment('ENABLE_SERVER_STORAGE', defaultValue: false);
+  static const _serverStorageEnabledByDefault = false;
   static const _requestTimeout = Duration(seconds: 10);
 
   bool _serverStorageEnabled = _serverStorageEnabledByDefault;
@@ -21,6 +20,25 @@ class DatabaseHelper {
   final loggedIn = ValueNotifier<bool>(!_serverStorageEnabledByDefault);
   final isOnline = ValueNotifier<bool>(true);
   final pendingCount = ValueNotifier<int>(0);
+
+  static final List<Exercise> _defaultExercises = [
+    Exercise(name: 'Latzug'),
+    Exercise(name: 'Brustpresse'),
+    Exercise(name: 'Beinpresse'),
+    Exercise(name: 'Beinstrecker'),
+    Exercise(name: 'Beinbeuger'),
+    Exercise(name: 'Schulterpresse'),
+    Exercise(name: 'Rudermaschine'),
+    Exercise(name: 'Butterfly'),
+    Exercise(name: 'Reverse Butterfly'),
+    Exercise(name: 'Kabelzug'),
+    Exercise(name: 'Bauchmaschine'),
+    Exercise(name: 'Rückenstrecker'),
+    Exercise(name: 'Adduktorenmaschine'),
+    Exercise(name: 'Abduktorenmaschine'),
+    Exercise(name: 'Laufband'),
+    Exercise(name: 'Ergometer'),
+  ];
 
   final _cache = LocalCache();
 
@@ -42,9 +60,9 @@ class DatabaseHelper {
   }
 
   Map<String, String> get _h => {
-        'Content-Type': 'application/json',
-        if (_token != null) 'Authorization': 'Bearer $_token',
-      };
+    'Content-Type': 'application/json',
+    if (_token != null) 'Authorization': 'Bearer $_token',
+  };
 
   Future<http.Response> _post(String path, {Map<String, dynamic>? body}) {
     return http
@@ -78,21 +96,12 @@ class DatabaseHelper {
   bool get serverStorageEnabled => _serverStorageEnabled;
 
   Future<void> setServerStorageEnabled(bool enabled) async {
-    if (_serverStorageEnabled == enabled) return;
-
-    _serverStorageEnabled = enabled;
-    if (!_serverStorageEnabled) {
-      _token = null;
-      loggedIn.value = true;
-      isOnline.value = true;
-      await _cache.clearPendingOps();
-      pendingCount.value = 0;
-      return;
-    }
-
-    loggedIn.value = _token != null;
-    isOnline.value = false;
-    pendingCount.value = (await _cache.getPendingOps()).length;
+    _serverStorageEnabled = false;
+    _token = null;
+    loggedIn.value = true;
+    isOnline.value = true;
+    await _cache.clearPendingOps();
+    pendingCount.value = 0;
   }
 
   // --- Auth ---
@@ -103,8 +112,10 @@ class DatabaseHelper {
     }
 
     try {
-      final res = await _post('/api/register',
-          body: {'email': email, 'password': password});
+      final res = await _post(
+        '/api/register',
+        body: {'email': email, 'password': password},
+      );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode == 200) {
         _token = data['token'] as String;
@@ -124,8 +135,10 @@ class DatabaseHelper {
     }
 
     try {
-      final res = await _post('/api/login',
-          body: {'email': email, 'password': password});
+      final res = await _post(
+        '/api/login',
+        body: {'email': email, 'password': password},
+      );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode == 200) {
         _token = data['token'] as String;
@@ -158,43 +171,52 @@ class DatabaseHelper {
       // Exercises vom Server holen und cachen
       final res = await _get('/api/exercises');
       final list = jsonDecode(res.body) as List;
-      final exercises = list
-          .map((m) => Exercise.fromMap(Map<String, dynamic>.from(m as Map)))
-          .toList();
+      final exercises =
+          list
+              .map((m) => Exercise.fromMap(Map<String, dynamic>.from(m as Map)))
+              .toList();
       final localExercises = await _cache.getExercises();
-      final mergedExercises =
-        _mergeExercises(local: localExercises, remote: exercises);
+      final mergedExercises = _mergeExercises(
+        local: localExercises,
+        remote: exercises,
+      );
       await _cache.saveExercises(mergedExercises);
 
       // Entries für jede Übung cachen
       for (final exercise in mergedExercises) {
-      final id = exercise.id;
-      if (id == null) continue;
+        final id = exercise.id;
+        if (id == null) continue;
 
-      // Lokale (negative) Übungen sind noch nicht auf dem Server bekannt.
-      if (id < 0) {
-        continue;
-      }
+        // Lokale (negative) Übungen sind noch nicht auf dem Server bekannt.
+        if (id < 0) {
+          continue;
+        }
 
-      final entryRes = await _get('/api/exercises/$id/entries');
-      final entryList = jsonDecode(entryRes.body) as List;
-      final remoteEntries = entryList
-        .map(
-          (m) => WorkoutEntry.fromMap(Map<String, dynamic>.from(m as Map)))
-        .toList();
-      final localEntries = await _cache.getEntries(id);
-      final mergedEntries =
-        _mergeEntries(local: localEntries, remote: remoteEntries);
-      await _cache.saveEntries(id, mergedEntries);
+        final entryRes = await _get('/api/exercises/$id/entries');
+        final entryList = jsonDecode(entryRes.body) as List;
+        final remoteEntries =
+            entryList
+                .map(
+                  (m) =>
+                      WorkoutEntry.fromMap(Map<String, dynamic>.from(m as Map)),
+                )
+                .toList();
+        final localEntries = await _cache.getEntries(id);
+        final mergedEntries = _mergeEntries(
+          local: localEntries,
+          remote: remoteEntries,
+        );
+        await _cache.saveEntries(id, mergedEntries);
       }
 
       // Training days cachen
       final daysRes = await _get('/api/training-days');
       final daysList = jsonDecode(daysRes.body) as List;
-      final days = daysList
-          .map((s) => DateTime.parse(s as String))
-          .map((d) => DateTime(d.year, d.month, d.day))
-          .toSet();
+      final days =
+          daysList
+              .map((s) => DateTime.parse(s as String))
+              .map((d) => DateTime(d.year, d.month, d.day))
+              .toSet();
       await _cache.saveTrainingDays(days);
 
       isOnline.value = true;
@@ -215,18 +237,22 @@ class DatabaseHelper {
       try {
         switch (op['type']) {
           case 'insertExercise':
-            await _post('/api/exercises',
-                body: {'name': op['name'], 'iconCode': op['iconCode']});
+            await _post(
+              '/api/exercises',
+              body: {'name': op['name'], 'iconCode': op['iconCode']},
+            );
           case 'deleteExercise':
             await _delete('/api/exercises/${op['id']}');
           case 'insertEntry':
-            await _post('/api/entries',
-                body: {
-                  'exerciseId': op['exerciseId'],
-                  'weight': op['weight'],
-                  'reps': op['reps'],
-                  'date': op['date'],
-                });
+            await _post(
+              '/api/entries',
+              body: {
+                'exerciseId': op['exerciseId'],
+                'weight': op['weight'],
+                'reps': op['reps'],
+                'date': op['date'],
+              },
+            );
           case 'deleteEntry':
             await _delete('/api/entries/${op['id']}');
         }
@@ -250,18 +276,22 @@ class DatabaseHelper {
     if (!_serverStorageEnabled) {
       final id = exercise.id ?? await _cache.nextLocalId();
       await _cache.addExercise(
-          Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode));
+        Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode),
+      );
       isOnline.value = true;
       return id;
     }
 
     try {
-      final res = await _post('/api/exercises',
-          body: {'name': exercise.name, 'iconCode': exercise.iconCode});
+      final res = await _post(
+        '/api/exercises',
+        body: {'name': exercise.name, 'iconCode': exercise.iconCode},
+      );
       final id = (jsonDecode(res.body) as Map)['id'] as int;
       // Cache aktualisieren
-      await _cache.addExercise(Exercise(
-          id: id, name: exercise.name, iconCode: exercise.iconCode));
+      await _cache.addExercise(
+        Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode),
+      );
       isOnline.value = true;
       await syncPending();
       return id;
@@ -270,7 +300,10 @@ class DatabaseHelper {
       isOnline.value = false;
       final localId = await _cache.nextLocalId();
       final localExercise = Exercise(
-          id: localId, name: exercise.name, iconCode: exercise.iconCode);
+        id: localId,
+        name: exercise.name,
+        iconCode: exercise.iconCode,
+      );
       await _cache.addExercise(localExercise);
       await _cache.addPendingOp({
         'type': 'insertExercise',
@@ -284,6 +317,7 @@ class DatabaseHelper {
 
   Future<List<Exercise>> getExercises() async {
     if (!_serverStorageEnabled) {
+      await _seedDefaultExercisesIfNeeded();
       isOnline.value = true;
       return _cache.getExercises();
     }
@@ -291,12 +325,15 @@ class DatabaseHelper {
     try {
       final res = await _get('/api/exercises');
       final list = jsonDecode(res.body) as List;
-      final remoteExercises = list
-          .map((m) => Exercise.fromMap(Map<String, dynamic>.from(m as Map)))
-          .toList();
+      final remoteExercises =
+          list
+              .map((m) => Exercise.fromMap(Map<String, dynamic>.from(m as Map)))
+              .toList();
       final localExercises = await _cache.getExercises();
-      final exercises =
-          _mergeExercises(local: localExercises, remote: remoteExercises);
+      final exercises = _mergeExercises(
+        local: localExercises,
+        remote: remoteExercises,
+      );
       await _cache.saveExercises(exercises);
       isOnline.value = true;
       // Im Hintergrund pending ops abarbeiten
@@ -306,6 +343,24 @@ class DatabaseHelper {
       isOnline.value = false;
       return _cache.getExercises();
     }
+  }
+
+  Future<void> _seedDefaultExercisesIfNeeded() async {
+    if (await _cache.hasSeededDefaultExercises()) return;
+
+    final existing = await _cache.getExercises();
+    if (existing.isNotEmpty) {
+      await _cache.markDefaultExercisesSeeded();
+      return;
+    }
+
+    for (final exercise in _defaultExercises) {
+      final id = await _cache.nextLocalId();
+      await _cache.addExercise(
+        Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode),
+      );
+    }
+    await _cache.markDefaultExercisesSeeded();
   }
 
   Future<void> deleteExercise(int id) async {
@@ -336,47 +391,55 @@ class DatabaseHelper {
   Future<int> insertWorkoutEntry(WorkoutEntry entry) async {
     if (!_serverStorageEnabled) {
       final id = entry.id ?? await _cache.nextLocalId();
-      await _cache.addEntry(WorkoutEntry(
-        id: id,
-        exerciseId: entry.exerciseId,
-        weight: entry.weight,
-        reps: entry.reps,
-        date: entry.date,
-      ));
+      await _cache.addEntry(
+        WorkoutEntry(
+          id: id,
+          exerciseId: entry.exerciseId,
+          weight: entry.weight,
+          reps: entry.reps,
+          date: entry.date,
+        ),
+      );
       await _refreshLocalTrainingDays();
       isOnline.value = true;
       return id;
     }
 
     try {
-      final res = await _post('/api/entries',
-          body: {
-            'exerciseId': entry.exerciseId,
-            'weight': entry.weight,
-            'reps': entry.reps,
-            'date': entry.date.toIso8601String(),
-          });
+      final res = await _post(
+        '/api/entries',
+        body: {
+          'exerciseId': entry.exerciseId,
+          'weight': entry.weight,
+          'reps': entry.reps,
+          'date': entry.date.toIso8601String(),
+        },
+      );
       final id = (jsonDecode(res.body) as Map)['id'] as int;
-      await _cache.addEntry(WorkoutEntry(
-        id: id,
-        exerciseId: entry.exerciseId,
-        weight: entry.weight,
-        reps: entry.reps,
-        date: entry.date,
-      ));
+      await _cache.addEntry(
+        WorkoutEntry(
+          id: id,
+          exerciseId: entry.exerciseId,
+          weight: entry.weight,
+          reps: entry.reps,
+          date: entry.date,
+        ),
+      );
       isOnline.value = true;
       await syncPending();
       return id;
     } catch (_) {
       isOnline.value = false;
       final localId = await _cache.nextLocalId();
-      await _cache.addEntry(WorkoutEntry(
-        id: localId,
-        exerciseId: entry.exerciseId,
-        weight: entry.weight,
-        reps: entry.reps,
-        date: entry.date,
-      ));
+      await _cache.addEntry(
+        WorkoutEntry(
+          id: localId,
+          exerciseId: entry.exerciseId,
+          weight: entry.weight,
+          reps: entry.reps,
+          date: entry.date,
+        ),
+      );
       await _cache.addPendingOp({
         'type': 'insertEntry',
         'exerciseId': entry.exerciseId,
@@ -398,13 +461,15 @@ class DatabaseHelper {
     try {
       final res = await _get('/api/exercises/$exerciseId/entries');
       final list = jsonDecode(res.body) as List;
-      final remoteEntries = list
-          .map(
-              (m) => WorkoutEntry.fromMap(Map<String, dynamic>.from(m as Map)))
-          .toList();
+      final remoteEntries =
+          list
+              .map(
+                (m) =>
+                    WorkoutEntry.fromMap(Map<String, dynamic>.from(m as Map)),
+              )
+              .toList();
       final localEntries = await _cache.getEntries(exerciseId);
-      final entries =
-        _mergeEntries(local: localEntries, remote: remoteEntries);
+      final entries = _mergeEntries(local: localEntries, remote: remoteEntries);
       await _cache.saveEntries(exerciseId, entries);
       isOnline.value = true;
       return entries;

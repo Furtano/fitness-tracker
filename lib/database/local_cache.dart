@@ -7,7 +7,7 @@ import '../models/workout_entry.dart';
 class LocalCache {
   static final LocalCache _instance = LocalCache._internal();
   factory LocalCache() => _instance;
-  
+
   LocalCache._internal();
 
   static const _exercisesKey = 'cached_exercises';
@@ -15,6 +15,7 @@ class LocalCache {
   static const _trainingDaysKey = 'cached_training_days';
   static const _pendingOpsKey = 'pending_operations';
   static const _nextLocalIdKey = 'next_local_id';
+  static const _defaultExercisesSeededKey = 'default_exercises_seeded';
   final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
 
   Future<void> _verifySave(String key) async {
@@ -50,8 +51,7 @@ class LocalCache {
       var changed = false;
       for (final item in list) {
         try {
-          parsed.add(
-              Exercise.fromMap(Map<String, dynamic>.from(item as Map)));
+          parsed.add(Exercise.fromMap(Map<String, dynamic>.from(item as Map)));
         } catch (_) {
           changed = true;
         }
@@ -70,6 +70,14 @@ class LocalCache {
     final exercises = await getExercises();
     exercises.add(exercise);
     await saveExercises(exercises);
+  }
+
+  Future<bool> hasSeededDefaultExercises() async {
+    return await _prefs.getBool(_defaultExercisesSeededKey) ?? false;
+  }
+
+  Future<void> markDefaultExercisesSeeded() async {
+    await _prefs.setBool(_defaultExercisesSeededKey, true);
   }
 
   Future<void> removeExercise(int id) async {
@@ -97,7 +105,9 @@ class LocalCache {
       var changed = false;
       for (final item in list) {
         try {
-          parsed.add(WorkoutEntry.fromMap(Map<String, dynamic>.from(item as Map)));
+          parsed.add(
+            WorkoutEntry.fromMap(Map<String, dynamic>.from(item as Map)),
+          );
         } catch (_) {
           changed = true;
         }

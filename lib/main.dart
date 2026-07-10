@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'database/database_helper.dart';
 import 'database/local_cache.dart';
-import 'screens/auth_screen.dart';
 import 'screens/exercise_list_screen.dart';
 import 'screens/calendar_screen.dart';
 
@@ -100,12 +98,7 @@ class _AuthGateState extends State<_AuthGate> {
             ),
           );
         }
-        return ValueListenableBuilder<bool>(
-          valueListenable: DatabaseHelper().loggedIn,
-          builder: (context, isLoggedIn, _) {
-            return isLoggedIn ? const HomeScreen() : const AuthScreen();
-          },
-        );
+        return const HomeScreen();
       },
     );
   }

@@ -16,6 +16,26 @@ late final SecretKey _jwtKey;
 late final Connection _db;
 late final Map<String, String> _envFile;
 
+const _defaultExerciseIconCode = 0xe3f3;
+const _defaultExercises = [
+  'Latzug',
+  'Brustpresse',
+  'Beinpresse',
+  'Beinstrecker',
+  'Beinbeuger',
+  'Schulterpresse',
+  'Rudermaschine',
+  'Butterfly',
+  'Reverse Butterfly',
+  'Kabelzug',
+  'Bauchmaschine',
+  'Rückenstrecker',
+  'Adduktorenmaschine',
+  'Abduktorenmaschine',
+  'Laufband',
+  'Ergometer',
+];
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -318,7 +338,22 @@ Future<Response> _register(Request req) async {
       Sql.named(
           'INSERT INTO users(email, password_hash) VALUES(@email, @hash) RETURNING id'),
       parameters: {'email': email, 'hash': hash});
-  return _json({'token': _makeToken(result.first.toColumnMap()['id'] as int)});
+  final uid = result.first.toColumnMap()['id'] as int;
+  await _seedDefaultExercises(uid);
+  return _json({'token': _makeToken(uid)});
+}
+
+Future<void> _seedDefaultExercises(int uid) async {
+  for (final name in _defaultExercises) {
+    await _db.execute(
+        Sql.named(
+            'INSERT INTO exercises(user_id, name, icon_code) VALUES(@uid, @name, @iconCode)'),
+        parameters: {
+          'uid': uid,
+          'name': name,
+          'iconCode': _defaultExerciseIconCode,
+        });
+  }
 }
 
 Future<Response> _login(Request req) async {
