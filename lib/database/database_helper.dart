@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/exercise.dart';
+import '../models/training_plan.dart';
 import '../models/workout_entry.dart';
 import 'local_cache.dart';
 
@@ -400,6 +401,30 @@ class DatabaseHelper {
         pendingCount.value = (await _cache.getPendingOps()).length;
       }
     }
+  }
+
+  // --- Training Plans ---
+
+  Future<int> insertTrainingPlan(TrainingPlan plan) async {
+    final id = plan.id ?? await _cache.nextLocalId();
+    await _cache.addTrainingPlan(plan.copyWith(id: id));
+    isOnline.value = true;
+    return id;
+  }
+
+  Future<List<TrainingPlan>> getTrainingPlans() async {
+    isOnline.value = true;
+    return _cache.getTrainingPlans();
+  }
+
+  Future<void> updateTrainingPlan(TrainingPlan plan) async {
+    await _cache.updateTrainingPlan(plan);
+    isOnline.value = true;
+  }
+
+  Future<void> deleteTrainingPlan(int id) async {
+    await _cache.removeTrainingPlan(id);
+    isOnline.value = true;
   }
 
   // --- Workout Entries ---

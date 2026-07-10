@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/exercise.dart';
+import '../models/training_plan.dart';
 import '../models/workout_entry.dart';
 
 /// Lokaler Cache für Offline-Betrieb. Speichert in SharedPreferences.
@@ -11,6 +12,7 @@ class LocalCache {
   LocalCache._internal();
 
   static const _exercisesKey = 'cached_exercises';
+  static const _trainingPlansKey = 'cached_training_plans';
   static const _entriesPrefix = 'cached_entries_';
   static const _trainingDaysKey = 'cached_training_days';
   static const _pendingOpsKey = 'pending_operations';
@@ -85,8 +87,93 @@ class LocalCache {
     final exercises = await getExercises();
     exercises.removeWhere((e) => e.id == id);
     await saveExercises(exercises);
+    await removeExerciseFromTrainingPlans(id);
     // Auch zugehörige Einträge löschen
     await _prefs.remove('$_entriesPrefix$id');
+  }
+
+  // --- Training Plans ---
+
+  Future<void> saveTrainingPlans(List<TrainingPlan> plans) async {
+    final json = plans.map((plan) => plan.toMap()).toList();
+    await _prefs.setString(_trainingPlansKey, jsonEncode(json));
+    await _verifySave(_trainingPlansKey);
+  }
+
+  Future<List<TrainingPlan>> getTrainingPlans() async {
+    final raw = await _prefs.getString(_trainingPlansKey);
+    if (raw == null) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      final parsed = <TrainingPlan>[];
+      var changed = false;
+      for (final item in list) {
+        try {
+          parsed.add(
+            TrainingPlan.fromMap(Map<String, dynamic>.from(item as Map)),
+          );
+        } catch (_) {
+          changed = true;
+        }
+      }
+      if (changed) {
+        await saveTrainingPlans(parsed);
+      }
+      return parsed;
+    } catch (_) {
+      await _prefs.remove(_trainingPlansKey);
+      return [];
+    }
+  }
+
+  Future<void> addTrainingPlan(TrainingPlan plan) async {
+    final plans = await getTrainingPlans();
+    plans.add(plan);
+    await saveTrainingPlans(plans);
+  }
+
+  Future<void> updateTrainingPlan(TrainingPlan plan) async {
+    final plans = await getTrainingPlans();
+    final index = plans.indexWhere((item) => item.id == plan.id);
+    if (index == -1) return;
+    plans[index] = plan;
+    await saveTrainingPlans(plans);
+  }
+
+  Future<void> removeTrainingPlan(int id) async {
+    final plans = await getTrainingPlans();
+    plans.removeWhere((plan) => plan.id == id);
+    await saveTrainingPlans(plans);
+  }
+
+  Future<void> removeExerciseFromTrainingPlans(int exerciseId) async {
+    final plans = await getTrainingPlans();
+    var changed = false;
+    final updated = <TrainingPlan>[];
+    for (final plan in plans) {
+      final remaining =
+          plan.steps.where((step) => step.exerciseId != exerciseId).toList();
+      if (remaining.length != plan.steps.length) {
+        changed = true;
+        updated.add(
+          plan.copyWith(
+            steps: [
+              for (var i = 0; i < remaining.length; i++)
+                TrainingPlanStep(
+                  exerciseId: remaining[i].exerciseId,
+                  order: i,
+                  completed: remaining[i].completed,
+                ),
+            ],
+          ),
+        );
+      } else {
+        updated.add(plan);
+      }
+    }
+    if (changed) {
+      await saveTrainingPlans(updated);
+    }
   }
 
   // --- Entries ---

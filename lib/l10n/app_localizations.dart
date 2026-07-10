@@ -72,6 +72,7 @@ class AppLocalizations {
   String get appTitle => 'Fitness Tracker';
   String get language => _text('language');
   String get exercises => _text('exercises');
+  String get trainingPlans => _text('trainingPlans');
   String get calendar => _text('calendar');
   String get server => _text('server');
   String get local => _text('local');
@@ -87,6 +88,14 @@ class AppLocalizations {
   String get syncNow => _text('syncNow');
   String get refresh => _text('refresh');
   String get emptyExercises => _text('emptyExercises');
+  String get emptyTrainingPlans => _text('emptyTrainingPlans');
+  String get newTrainingPlan => _text('newTrainingPlan');
+  String get trainingPlanHint => _text('trainingPlanHint');
+  String get createExercisesFirst => _text('createExercisesFirst');
+  String get currentTrainingStop => _text('currentTrainingStop');
+  String get finishTrainingPlan => _text('finishTrainingPlan');
+  String get resetTrainingPlan => _text('resetTrainingPlan');
+  String get deletedExercise => _text('deletedExercise');
   String get addTraining => _text('addTraining');
   String get weightKg => _text('weightKg');
   String get weightUnit => _text('weightUnit');
@@ -112,6 +121,14 @@ class AppLocalizations {
   String get newWeightRecord => _text('newWeightRecord');
   String get newVolumeRecord => _text('newVolumeRecord');
   String get previous => _text('previous');
+
+  String trainingPlanProgress(int completed, int total) => _template(
+    'trainingPlanProgress',
+    {'completed': '$completed', 'total': '$total'},
+  );
+
+  String trainingStop(int index) =>
+      _template('trainingStop', {'index': '$index'});
 
   String exerciseName(String name, {String? defaultNameKey}) {
     final key = defaultNameKey ?? _defaultExerciseKeyByGermanName[name];
@@ -215,6 +232,7 @@ class AppLocalizations {
     'de': {
       'language': 'Sprache',
       'exercises': 'Geräte',
+      'trainingPlans': 'Pläne',
       'calendar': 'Kalender',
       'server': 'Server',
       'local': 'Lokal',
@@ -234,6 +252,18 @@ class AppLocalizations {
       'syncNow': 'Jetzt sync',
       'refresh': 'Aktualisieren',
       'emptyExercises': 'Noch keine Geräte.\nTippe auf + um eins hinzuzufügen.',
+      'emptyTrainingPlans':
+          'Noch keine Trainingspläne.\nTippe auf + um Geräte zu einer Route zusammenzustellen.',
+      'newTrainingPlan': 'Neuer Plan',
+      'trainingPlanHint': 'z.B. Oberkörper, Push Day...',
+      'createExercisesFirst':
+          'Lege zuerst Geräte an, bevor du einen Plan erstellst.',
+      'trainingPlanProgress': '{completed} von {total} Geräten erledigt',
+      'trainingStop': 'Stopp {index}',
+      'currentTrainingStop': 'Aktueller Stopp',
+      'finishTrainingPlan': 'Plan speichern',
+      'resetTrainingPlan': 'Plan zurücksetzen',
+      'deletedExercise': 'Gelöschtes Gerät',
       'addTraining': 'Training eintragen',
       'weightKg': 'Gewicht (kg)',
       'weightUnit': 'Gewichtseinheit',
@@ -269,6 +299,7 @@ class AppLocalizations {
     'en': {
       'language': 'Language',
       'exercises': 'Machines',
+      'trainingPlans': 'Plans',
       'calendar': 'Calendar',
       'server': 'Server',
       'local': 'Local',
@@ -288,6 +319,17 @@ class AppLocalizations {
       'syncNow': 'Sync now',
       'refresh': 'Refresh',
       'emptyExercises': 'No machines yet.\nTap + to add one.',
+      'emptyTrainingPlans':
+          'No training plans yet.\nTap + to combine machines into a route.',
+      'newTrainingPlan': 'New plan',
+      'trainingPlanHint': 'e.g. upper body, push day...',
+      'createExercisesFirst': 'Create machines before building a plan.',
+      'trainingPlanProgress': '{completed} of {total} machines done',
+      'trainingStop': 'Stop {index}',
+      'currentTrainingStop': 'Current stop',
+      'finishTrainingPlan': 'Save plan',
+      'resetTrainingPlan': 'Reset plan',
+      'deletedExercise': 'Deleted machine',
       'addTraining': 'Add training',
       'weightKg': 'Weight (kg)',
       'weightUnit': 'Weight unit',
@@ -321,6 +363,7 @@ class AppLocalizations {
     'es': {
       'language': 'Idioma',
       'exercises': 'Máquinas',
+      'trainingPlans': 'Planes',
       'calendar': 'Calendario',
       'server': 'Servidor',
       'local': 'Local',
@@ -340,6 +383,17 @@ class AppLocalizations {
       'syncNow': 'Sincronizar',
       'refresh': 'Actualizar',
       'emptyExercises': 'Aún no hay máquinas.\nToca + para añadir una.',
+      'emptyTrainingPlans':
+          'Aún no hay planes.\nToca + para combinar máquinas en una ruta.',
+      'newTrainingPlan': 'Nuevo plan',
+      'trainingPlanHint': 'p. ej. tren superior, día de empuje...',
+      'createExercisesFirst': 'Crea máquinas antes de construir un plan.',
+      'trainingPlanProgress': '{completed} de {total} máquinas completadas',
+      'trainingStop': 'Parada {index}',
+      'currentTrainingStop': 'Parada actual',
+      'finishTrainingPlan': 'Guardar plan',
+      'resetTrainingPlan': 'Restablecer plan',
+      'deletedExercise': 'Máquina eliminada',
       'addTraining': 'Añadir entrenamiento',
       'weightKg': 'Peso (kg)',
       'weightUnit': 'Unidad de peso',

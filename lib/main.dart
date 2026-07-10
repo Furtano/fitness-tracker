@@ -6,6 +6,7 @@ import 'database/local_cache.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/exercise_list_screen.dart';
 import 'screens/calendar_screen.dart';
+import 'screens/training_plan_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -163,6 +164,7 @@ class _AuthGateState extends State<_AuthGate> {
   Future<void> _ensureCacheLoaded() async {
     final cache = LocalCache();
     await cache.getExercises();
+    await cache.getTrainingPlans();
     await cache.getTrainingDays();
     // Small delay to ensure all disk ops are settled
     await Future.delayed(const Duration(milliseconds: 300));
@@ -194,7 +196,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
-  final _screens = const [ExerciseListScreen(), CalendarScreen()];
+  final _screens = const [
+    ExerciseListScreen(),
+    TrainingPlanScreen(),
+    CalendarScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +217,10 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(
             icon: const Icon(Icons.fitness_center),
             label: strings.exercises,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.route),
+            label: strings.trainingPlans,
           ),
           NavigationDestination(
             icon: const Icon(Icons.calendar_month),
