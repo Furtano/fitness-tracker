@@ -69,7 +69,7 @@
     },
     {
       "name": "meta",
-      "rootUri": "file:///Users/chris/.pub-cache/hosted/pub.dev/meta-1.18.3",
+      "rootUri": "file:///Users/chris/.pub-cache/hosted/pub.dev/meta-1.19.0",
       "packageUri": "lib/",
       "languageVersion": "3.5"
     },
@@ -93,7 +93,7 @@
     },
     {
       "name": "postgres",
-      "rootUri": "file:///Users/chris/.pub-cache/hosted/pub.dev/postgres-3.5.11",
+      "rootUri": "file:///Users/chris/.pub-cache/hosted/pub.dev/postgres-3.5.12",
       "packageUri": "lib/",
       "languageVersion": "3.9"
     },
