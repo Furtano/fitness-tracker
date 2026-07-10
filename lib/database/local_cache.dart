@@ -15,7 +15,8 @@ class LocalCache {
   static const _trainingDaysKey = 'cached_training_days';
   static const _pendingOpsKey = 'pending_operations';
   static const _nextLocalIdKey = 'next_local_id';
-  static const _defaultExercisesSeededKey = 'default_exercises_seeded';
+  static const _defaultExercisesSeedVersionKey =
+      'default_exercises_seed_version';
   final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
 
   Future<void> _verifySave(String key) async {
@@ -72,12 +73,12 @@ class LocalCache {
     await saveExercises(exercises);
   }
 
-  Future<bool> hasSeededDefaultExercises() async {
-    return await _prefs.getBool(_defaultExercisesSeededKey) ?? false;
+  Future<int> getDefaultExercisesSeedVersion() async {
+    return await _prefs.getInt(_defaultExercisesSeedVersionKey) ?? 0;
   }
 
-  Future<void> markDefaultExercisesSeeded() async {
-    await _prefs.setBool(_defaultExercisesSeededKey, true);
+  Future<void> markDefaultExercisesSeedVersion(int version) async {
+    await _prefs.setInt(_defaultExercisesSeedVersionKey, version);
   }
 
   Future<void> removeExercise(int id) async {

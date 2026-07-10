@@ -14,6 +14,7 @@ class DatabaseHelper {
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const _serverStorageEnabledByDefault = false;
   static const _requestTimeout = Duration(seconds: 10);
+  static const _defaultExercisesSeedVersion = 1;
 
   bool _serverStorageEnabled = _serverStorageEnabledByDefault;
   String? _token;
@@ -346,21 +347,20 @@ class DatabaseHelper {
   }
 
   Future<void> _seedDefaultExercisesIfNeeded() async {
-    if (await _cache.hasSeededDefaultExercises()) return;
+    final seedVersion = await _cache.getDefaultExercisesSeedVersion();
+    if (seedVersion >= _defaultExercisesSeedVersion) return;
 
     final existing = await _cache.getExercises();
-    if (existing.isNotEmpty) {
-      await _cache.markDefaultExercisesSeeded();
-      return;
-    }
-
+    final existingNames = existing.map((exercise) => exercise.name).toSet();
     for (final exercise in _defaultExercises) {
+      if (existingNames.contains(exercise.name)) continue;
+
       final id = await _cache.nextLocalId();
       await _cache.addExercise(
         Exercise(id: id, name: exercise.name, iconCode: exercise.iconCode),
       );
     }
-    await _cache.markDefaultExercisesSeeded();
+    await _cache.markDefaultExercisesSeedVersion(_defaultExercisesSeedVersion);
   }
 
   Future<void> deleteExercise(int id) async {

@@ -19,6 +19,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FitnessTrackerApp), findsOneWidget);
+    expect(find.text('Latzug'), findsOneWidget);
   });
 }
 
