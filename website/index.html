@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Fitness Tracker: Trainingsfortschritt, Gewichte, Wiederholungen, Pläne und Kalender einfach dokumentieren.">
+    <title>Fitness Tracker | Training einfach verfolgen</title>
+    <link rel="icon" href="../web/icons/Icon-192.png">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="site-header" aria-label="Hauptnavigation">
+      <a class="brand" href="#top" aria-label="Fitness Tracker Startseite">
+        <img src="../web/icons/Icon-192.png" alt="" width="36" height="36">
+        <span>Fitness Tracker</span>
+      </a>
+      <nav class="nav-links" aria-label="Seitennavigation">
+        <a href="#features">Features</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#privacy">Speicherung</a>
+      </nav>
+      <a class="header-action" href="#download">App ansehen</a>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Trainingstagebuch für Kraftsport</p>
+          <h1 id="hero-title">Fortschritt festhalten, ohne das Training zu unterbrechen.</h1>
+          <p class="hero-text">Fitness Tracker speichert Geräte, Sätze, Gewichte und Wiederholungen klar strukturiert. Mit Diagrammen, Plänen, Kalender und CSV-Export bleibt jede Einheit nachvollziehbar.</p>
+          <div class="hero-actions" id="download">
+            <a class="primary-action" href="../README.md">Projekt ansehen</a>
+            <a class="secondary-action" href="#features">Features entdecken</a>
+          </div>
+          <dl class="quick-stats" aria-label="App Highlights">
+            <div>
+              <dt>3</dt>
+              <dd>Sprachen</dd>
+            </div>
+            <div>
+              <dt>kg/lb</dt>
+              <dd>Einheiten</dd>
+            </div>
+            <div>
+              <dt>CSV</dt>
+              <dd>Export</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="phone-stage" aria-label="App Vorschau">
+          <div class="phone-shell">
+            <div class="phone-topbar">
+              <span>Fitness Tracker</span>
+              <span class="sync-pill">Lokal</span>
+            </div>
+            <div class="phone-tabs" role="presentation">
+              <span class="active">Geräte</span>
+              <span>Pläne</span>
+              <span>Kalender</span>
+            </div>
+            <div class="exercise-card highlighted">
+              <div class="exercise-icon">BP</div>
+              <div>
+                <strong>Beinpresse</strong>
+                <span>120 kg · 10 Wdh</span>
+              </div>
+              <b>PR</b>
+            </div>
+            <div class="mini-chart" aria-hidden="true">
+              <span style="height: 34%"></span>
+              <span style="height: 48%"></span>
+              <span style="height: 41%"></span>
+              <span style="height: 64%"></span>
+              <span style="height: 76%"></span>
+              <span style="height: 88%"></span>
+            </div>
+            <div class="plan-preview">
+              <div>
+                <span class="step done">1</span>
+                <p>Latzug abgeschlossen</p>
+              </div>
+              <div>
+                <span class="step current">2</span>
+                <p>Bankdrücken aktuell</p>
+              </div>
+              <div>
+                <span class="step">3</span>
+                <p>Schulterpresse offen</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="feature-section" id="features" aria-labelledby="features-title">
+        <div class="section-heading">
+          <p class="eyebrow">Was die App kann</p>
+          <h2 id="features-title">Alles Wichtige für dein Trainingstagebuch.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-mark">01</span>
+            <h3>Übungen & Geräte verwalten</h3>
+            <p>Lege eigene Geräte oder Übungen an. Passende Icons werden automatisch erkannt, damit die Liste schnell scannbar bleibt.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">02</span>
+            <h3>Sätze sauber protokollieren</h3>
+            <p>Speichere Gewicht, Wiederholungen und Datum. Der letzte Eintrag wird beim nächsten Satz vorbefüllt, damit du schneller loggst.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">03</span>
+            <h3>Fortschritt sehen</h3>
+            <p>Diagramme zeigen den Gewichtsverlauf pro Übung. Neue Gewichts- und Volumenrekorde werden direkt hervorgehoben.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">04</span>
+            <h3>Trainingspläne abarbeiten</h3>
+            <p>Erstelle Pläne aus deinen Übungen, sortiere Schritte per Drag-and-drop und archiviere abgeschlossene Durchläufe.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">05</span>
+            <h3>Kalender für Routine</h3>
+            <p>Der Monatskalender markiert Trainingstage und zählt deine Einheiten im aktuellen Monat.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">06</span>
+            <h3>Export & flexible Speicherung</h3>
+            <p>Exportiere einzelne Übungen oder die komplette Historie als CSV. Standardmäßig lokal, optional mit Server-Sync und Offline-Warteschlange.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="workflow-section" id="workflow" aria-labelledby="workflow-title">
+        <div class="section-heading compact">
+          <p class="eyebrow">Training in drei Schritten</p>
+          <h2 id="workflow-title">Vom Plan zum Fortschritt.</h2>
+        </div>
+        <div class="timeline">
+          <article>
+            <span>1</span>
+            <h3>Übungen anlegen</h3>
+            <p>Starte mit deinen wichtigsten Geräten und Bewegungen.</p>
+          </article>
+          <article>
+            <span>2</span>
+            <h3>Training loggen</h3>
+            <p>Füge Gewicht, Wiederholungen und Datum direkt nach dem Satz hinzu.</p>
+          </article>
+          <article>
+            <span>3</span>
+            <h3>Entwicklung prüfen</h3>
+            <p>Vergleiche Verlauf, Rekorde, Kalender und exportiere Daten bei Bedarf.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="storage-section" id="privacy" aria-labelledby="privacy-title">
+        <div>
+          <p class="eyebrow">Speicherung</p>
+          <h2 id="privacy-title">Lokal zuerst. Sync nur, wenn du ihn aktivierst.</h2>
+          <p>Die App speichert standardmäßig lokal auf dem Gerät. Server-Speicherung kann optional per Build-Flag aktiviert werden; dann helfen Login, Offline-Modus und ausstehende Sync-Anzeigen beim Arbeiten über mehrere Sitzungen hinweg.</p>
+        </div>
+        <div class="storage-panel">
+          <div>
+            <strong>Lokal</strong>
+            <span>ohne Login nutzbar</span>
+          </div>
+          <div>
+            <strong>Offline</strong>
+            <span>Änderungen bleiben erhalten</span>
+          </div>
+          <div>
+            <strong>Export</strong>
+            <span>CSV für Auswertung</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Fitness Tracker</span>
+      <a href="#top">Zurück nach oben</a>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
