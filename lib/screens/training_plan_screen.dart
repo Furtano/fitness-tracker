@@ -4,6 +4,7 @@ import '../database/database_helper.dart';
 import '../l10n/app_localizations.dart';
 import '../models/exercise.dart';
 import '../models/training_plan.dart';
+import '../models/workout_entry.dart';
 
 class TrainingPlanScreen extends StatefulWidget {
   const TrainingPlanScreen({super.key});
@@ -269,8 +270,15 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
     return null;
   }
 
-  void _toggleStep(int index) {
+  Future<void> _toggleStep(int index) async {
     final steps = [..._plan.steps];
+
+    if (!steps[index].completed) {
+      final logged = await _logWorkoutForStep(steps[index]);
+      if (!logged) return;
+    }
+    if (!mounted) return;
+
     steps[index] = steps[index].copyWith(completed: !steps[index].completed);
     setState(() {
       _plan = _plan.copyWith(steps: steps);
@@ -280,6 +288,54 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
         _currentIndex = index;
       }
     });
+  }
+
+  Future<bool> _logWorkoutForStep(TrainingPlanStep step) async {
+    final exercise = _exerciseFor(step.exerciseId);
+    if (exercise == null) return false;
+
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
+    final entries = await DatabaseHelper().getEntriesForExercise(
+      step.exerciseId,
+    );
+    if (!mounted) return false;
+
+    final result = await showDialog<(double, int)?>(
+      context: context,
+      builder:
+          (ctx) => _TrainingPlanWorkoutEntryDialog(
+            exercise: exercise,
+            entries: entries,
+            weightUnit: weightUnit,
+            parseWeight: _parseWeight,
+            parseReps: _parseReps,
+          ),
+    );
+
+    if (result == null) return false;
+    final (weight, reps) = result;
+    await DatabaseHelper().insertWorkoutEntry(
+      WorkoutEntry(
+        exerciseId: step.exerciseId,
+        weight: weight,
+        reps: reps,
+        date: DateTime.now(),
+      ),
+    );
+    return true;
+  }
+
+  double? _parseWeight(String value) {
+    final normalized = value.trim().replaceAll(',', '.');
+    return double.tryParse(normalized);
+  }
+
+  int? _parseReps(String value) {
+    final normalized = value.trim();
+    if (normalized.isEmpty) return null;
+    final digitsOnly = normalized.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitsOnly.isEmpty) return null;
+    return int.tryParse(digitsOnly);
   }
 
   void _resetPlan() {
@@ -390,6 +446,115 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _TrainingPlanWorkoutEntryDialog extends StatefulWidget {
+  const _TrainingPlanWorkoutEntryDialog({
+    required this.exercise,
+    required this.entries,
+    required this.weightUnit,
+    required this.parseWeight,
+    required this.parseReps,
+  });
+
+  final Exercise exercise;
+  final List<WorkoutEntry> entries;
+  final WeightUnit weightUnit;
+  final double? Function(String value) parseWeight;
+  final int? Function(String value) parseReps;
+
+  @override
+  State<_TrainingPlanWorkoutEntryDialog> createState() =>
+      _TrainingPlanWorkoutEntryDialogState();
+}
+
+class _TrainingPlanWorkoutEntryDialogState
+    extends State<_TrainingPlanWorkoutEntryDialog> {
+  late final TextEditingController _weightController;
+  late final TextEditingController _repsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _weightController = TextEditingController(text: _lastWeight);
+    _repsController = TextEditingController(text: _lastReps);
+  }
+
+  String get _lastWeight =>
+      widget.entries.isNotEmpty
+          ? widget.weightUnit.formatStoredKg(widget.entries.last.weight)
+          : '';
+
+  String get _lastReps =>
+      widget.entries.isNotEmpty ? widget.entries.last.reps.toString() : '';
+
+  @override
+  void dispose() {
+    _weightController.dispose();
+    _repsController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final strings = AppLocalizations.of(context);
+    final displayWeight = widget.parseWeight(_weightController.text);
+    final reps = widget.parseReps(_repsController.text);
+    if (displayWeight != null &&
+        displayWeight > 0 &&
+        reps != null &&
+        reps > 0) {
+      Navigator.pop(context, (
+        widget.weightUnit.toStoredKg(displayWeight),
+        reps,
+      ));
+      return;
+    }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(strings.invalidEntry)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+
+    return AlertDialog(
+      title: Text(
+        strings.exerciseName(
+          widget.exercise.name,
+          defaultNameKey: widget.exercise.defaultNameKey,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _weightController,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: strings.weightLabel(widget.weightUnit),
+              suffixText: widget.weightUnit.label,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _repsController,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: strings.reps),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancel),
+        ),
+        FilledButton(onPressed: _save, child: Text(strings.save)),
+      ],
     );
   }
 }
