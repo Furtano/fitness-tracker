@@ -853,14 +853,25 @@ class _TrainingPlanShareCard extends StatelessWidget {
     return null;
   }
 
+  List<Color> _gradientColors(Color seedColor) {
+    final hsl = HSLColor.fromColor(seedColor);
+    return [
+      hsl.withLightness(0.14).withSaturation(0.58).toColor(),
+      hsl.withLightness(0.34).withSaturation(0.68).toColor(),
+      hsl.withHue((hsl.hue + 36) % 360).withLightness(0.68).toColor(),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final weightUnit = AppLocaleScope.of(context).weightUnit;
+    final appScope = AppLocaleScope.of(context);
+    final weightUnit = appScope.weightUnit;
     final stats = _TrainingPlanRunStats.from(run, weightUnit);
     final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
     final colorScheme = Theme.of(context).colorScheme;
     final topSteps = run.steps.take(4).toList();
+    final gradientColors = _gradientColors(appScope.theme.seedColor);
 
     return Material(
       color: Colors.transparent,
@@ -869,10 +880,10 @@ class _TrainingPlanShareCard extends StatelessWidget {
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF10241D), Color(0xFF247456), Color(0xFFE7B95E)],
+            colors: gradientColors,
           ),
           boxShadow: const [
             BoxShadow(
