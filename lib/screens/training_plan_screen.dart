@@ -709,20 +709,20 @@ class _TrainingRouteStepTile extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final markerColor =
       isCompleted
-        ? colorScheme.outline
+        ? Colors.black
         : isCurrent
         ? colorScheme.primary
         : colorScheme.outlineVariant;
     final roadColor = colorScheme.outlineVariant.withValues(alpha: 0.7);
     final tileColor =
       isCompleted
-        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.62)
+        ? Colors.black.withValues(alpha: 0.82)
         : isCurrent
         ? colorScheme.primaryContainer.withValues(alpha: 0.72)
         : colorScheme.surfaceContainerHighest.withValues(alpha: 0.44);
     final borderColor =
       isCompleted
-        ? colorScheme.outlineVariant
+        ? Colors.black
         : isCurrent
         ? colorScheme.primary
         : colorScheme.outlineVariant;
@@ -776,7 +776,7 @@ class _TrainingRouteStepTile extends StatelessWidget {
                           style: theme.textTheme.labelLarge?.copyWith(
                             color:
                                 isCompleted
-                                    ? colorScheme.surface
+                                  ? Colors.white
                                     : isCurrent
                                     ? colorScheme.onPrimary
                                     : colorScheme.onSurfaceVariant,
