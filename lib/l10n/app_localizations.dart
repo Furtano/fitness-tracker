@@ -95,6 +95,14 @@ class AppLocalizations {
   String get currentTrainingStop => _text('currentTrainingStop');
   String get finishTrainingPlan => _text('finishTrainingPlan');
   String get archiveTrainingPlan => _text('archiveTrainingPlan');
+  String get shareTrainingPlan => _text('shareTrainingPlan');
+  String get shareOnInstagram => _text('shareOnInstagram');
+  String get trainingPlanCompletedTitle => _text('trainingPlanCompletedTitle');
+  String get trainingPlanCompletedMessage =>
+      _text('trainingPlanCompletedMessage');
+  String get trainingPlanShareHeadline => _text('trainingPlanShareHeadline');
+  String get trainingPlanShareSubtitle => _text('trainingPlanShareSubtitle');
+  String get done => _text('done');
   String trainingPlanRuns(int count) =>
       _template('trainingPlanRuns', {'count': '$count'});
   String trainingPlanRun(String date) =>
@@ -134,6 +142,32 @@ class AppLocalizations {
 
   String trainingStop(int index) =>
       _template('trainingStop', {'index': '$index'});
+
+  String trainingPlanShareSummary(
+    int exercises,
+    int reps,
+    String volume,
+    String unit,
+  ) => _template('trainingPlanShareSummary', {
+    'exercises': '$exercises',
+    'reps': '$reps',
+    'volume': volume,
+    'unit': unit,
+  });
+
+  String trainingPlanShareCaption(
+    String plan,
+    int exercises,
+    int reps,
+    String volume,
+    String unit,
+  ) => _template('trainingPlanShareCaption', {
+    'plan': plan,
+    'exercises': '$exercises',
+    'reps': '$reps',
+    'volume': volume,
+    'unit': unit,
+  });
 
   String exerciseName(String name, {String? defaultNameKey}) {
     final key = defaultNameKey ?? _defaultExerciseKeyByGermanName[name];
@@ -268,6 +302,18 @@ class AppLocalizations {
       'currentTrainingStop': 'Aktueller Stopp',
       'finishTrainingPlan': 'Plan speichern',
       'archiveTrainingPlan': 'Plan archivieren',
+      'shareTrainingPlan': 'Training teilen',
+      'shareOnInstagram': 'Auf Instagram teilen',
+      'trainingPlanCompletedTitle': 'Training geschafft',
+      'trainingPlanCompletedMessage':
+          'Teile dein Ergebnis als Bild. Wähle im Teilen-Menü Instagram aus, um es zu posten.',
+      'trainingPlanShareHeadline': 'TRAINING GESCHAFFT',
+      'trainingPlanShareSubtitle': 'Starker Durchlauf, sauber dokumentiert.',
+      'trainingPlanShareSummary':
+          '{exercises} Geräte · {reps} Wdh · {volume} {unit} Volumen',
+      'trainingPlanShareCaption':
+          'Training geschafft: {plan}\n{exercises} Geräte, {reps} Wiederholungen, {volume} {unit} Volumen. #fitness #training',
+      'done': 'Fertig',
       'trainingPlanRuns': '{count} Durchläufe',
       'trainingPlanRun': 'Durchlauf vom {date}',
       'resetTrainingPlan': 'Plan zurücksetzen',
@@ -337,6 +383,18 @@ class AppLocalizations {
       'currentTrainingStop': 'Current stop',
       'finishTrainingPlan': 'Save plan',
       'archiveTrainingPlan': 'Archive plan',
+      'shareTrainingPlan': 'Share training',
+      'shareOnInstagram': 'Share on Instagram',
+      'trainingPlanCompletedTitle': 'Training complete',
+      'trainingPlanCompletedMessage':
+          'Share your result as an image. Choose Instagram in the share sheet to post it.',
+      'trainingPlanShareHeadline': 'TRAINING COMPLETE',
+      'trainingPlanShareSubtitle': 'Strong run, cleanly logged.',
+      'trainingPlanShareSummary':
+          '{exercises} machines · {reps} reps · {volume} {unit} volume',
+      'trainingPlanShareCaption':
+          'Training complete: {plan}\n{exercises} machines, {reps} reps, {volume} {unit} volume. #fitness #training',
+      'done': 'Done',
       'trainingPlanRuns': '{count} runs',
       'trainingPlanRun': 'Run from {date}',
       'resetTrainingPlan': 'Reset plan',
@@ -404,6 +462,18 @@ class AppLocalizations {
       'currentTrainingStop': 'Parada actual',
       'finishTrainingPlan': 'Guardar plan',
       'archiveTrainingPlan': 'Archivar plan',
+      'shareTrainingPlan': 'Compartir entrenamiento',
+      'shareOnInstagram': 'Compartir en Instagram',
+      'trainingPlanCompletedTitle': 'Entrenamiento completado',
+      'trainingPlanCompletedMessage':
+          'Comparte tu resultado como imagen. Elige Instagram en el menú de compartir para publicarlo.',
+      'trainingPlanShareHeadline': 'ENTRENAMIENTO COMPLETADO',
+      'trainingPlanShareSubtitle': 'Buena ronda, bien registrada.',
+      'trainingPlanShareSummary':
+          '{exercises} máquinas · {reps} repeticiones · {volume} {unit} volumen',
+      'trainingPlanShareCaption':
+          'Entrenamiento completado: {plan}\n{exercises} máquinas, {reps} repeticiones, {volume} {unit} volumen. #fitness #training',
+      'done': 'Listo',
       'trainingPlanRuns': '{count} rondas',
       'trainingPlanRun': 'Ronda del {date}',
       'resetTrainingPlan': 'Restablecer plan',

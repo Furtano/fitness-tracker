@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Fitness Tracker: Trainingsfortschritt, Gewichte, Wiederholungen, Pläne und Kalender einfach dokumentieren.">
     <title>Fitness Tracker | Training einfach verfolgen</title>
-    <link rel="icon" href="../web/icons/Icon-192.png">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111815'/%3E%3Cpath d='M18 35h28M22 28v14M42 28v14M12 31v8M52 31v8' stroke='%236fb28d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
     <header class="site-header" aria-label="Hauptnavigation">
       <a class="brand" href="#top" aria-label="Fitness Tracker Startseite">
-        <img src="../web/icons/Icon-192.png" alt="" width="36" height="36">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111815'/%3E%3Cpath d='M18 35h28M22 28v14M42 28v14M12 31v8M52 31v8' stroke='%236fb28d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" alt="" width="36" height="36">
         <span>Fitness Tracker</span>
       </a>
       <nav class="nav-links" aria-label="Seitennavigation">
@@ -29,7 +29,7 @@
           <h1 id="hero-title">Fortschritt festhalten, ohne das Training zu unterbrechen.</h1>
           <p class="hero-text">Fitness Tracker speichert Geräte, Sätze, Gewichte und Wiederholungen klar strukturiert. Mit Diagrammen, Plänen, Kalender und CSV-Export bleibt jede Einheit nachvollziehbar.</p>
           <div class="hero-actions" id="download">
-            <a class="primary-action" href="../README.md">Projekt ansehen</a>
+            <a class="primary-action" href="#features">Projekt ansehen</a>
             <a class="secondary-action" href="#features">Features entdecken</a>
           </div>
           <dl class="quick-stats" aria-label="App Highlights">
@@ -50,45 +50,67 @@
 
         <div class="phone-stage" aria-label="App Vorschau">
           <div class="phone-shell">
-            <div class="phone-topbar">
-              <span>Fitness Tracker</span>
-              <span class="sync-pill">Lokal</span>
+            <div class="mock-statusbar" aria-hidden="true">
+              <span>9:41</span>
+              <span>● ● ▰</span>
             </div>
-            <div class="phone-tabs" role="presentation">
-              <span class="active">Geräte</span>
-              <span>Pläne</span>
+            <div class="mock-appbar">
+              <div>
+                <strong>Geräte</strong>
+                <span>Lokal:4</span>
+              </div>
+              <div class="mock-actions" aria-hidden="true">
+                <span>kg</span>
+                <span>DE</span>
+                <span>⇧</span>
+              </div>
+            </div>
+            <div class="mock-banner">
+              <span class="mock-cloud" aria-hidden="true"></span>
+              <p>Offline-Modus: Änderungen werden lokal gespeichert.</p>
+            </div>
+            <div class="mock-list">
+              <div class="mock-tile active">
+                <span class="mock-avatar"><span class="mock-dumbbell" aria-hidden="true"></span></span>
+                <div>
+                  <strong>Beinpresse</strong>
+                  <small>120.0 kg · 10 Wdh</small>
+                </div>
+                <b>PR</b>
+              </div>
+              <div class="mock-tile">
+                <span class="mock-avatar">↔</span>
+                <div>
+                  <strong>Bankdrücken</strong>
+                  <small>72.5 kg · 8 Wdh</small>
+                </div>
+                <span class="mock-delete">⌧</span>
+              </div>
+              <div class="mock-tile">
+                <span class="mock-avatar">↙</span>
+                <div>
+                  <strong>Latzug</strong>
+                  <small>62.5 kg · 12 Wdh</small>
+                </div>
+                <span class="mock-delete">⌧</span>
+              </div>
+            </div>
+            <div class="mock-chart" aria-hidden="true">
+              <svg viewBox="0 0 280 108" role="img" aria-label="Gewichtsverlauf">
+                <path class="chart-grid" d="M8 22H272M8 54H272M8 86H272" />
+                <path class="chart-line" d="M14 84 C52 76, 70 72, 98 66 S142 54, 170 48 S214 34, 266 24" />
+                <circle cx="14" cy="84" r="4" />
+                <circle cx="98" cy="66" r="4" />
+                <circle cx="170" cy="48" r="4" />
+                <circle cx="266" cy="24" r="4" />
+              </svg>
+            </div>
+            <div class="mock-bottom-nav" aria-hidden="true">
+              <span>Route</span>
+              <span class="selected">Fitness</span>
               <span>Kalender</span>
             </div>
-            <div class="exercise-card highlighted">
-              <div class="exercise-icon">BP</div>
-              <div>
-                <strong>Beinpresse</strong>
-                <span>120 kg · 10 Wdh</span>
-              </div>
-              <b>PR</b>
-            </div>
-            <div class="mini-chart" aria-hidden="true">
-              <span style="height: 34%"></span>
-              <span style="height: 48%"></span>
-              <span style="height: 41%"></span>
-              <span style="height: 64%"></span>
-              <span style="height: 76%"></span>
-              <span style="height: 88%"></span>
-            </div>
-            <div class="plan-preview">
-              <div>
-                <span class="step done">1</span>
-                <p>Latzug abgeschlossen</p>
-              </div>
-              <div>
-                <span class="step current">2</span>
-                <p>Bankdrücken aktuell</p>
-              </div>
-              <div>
-                <span class="step">3</span>
-                <p>Schulterpresse offen</p>
-              </div>
-            </div>
+            <button class="mock-fab" type="button" aria-label="Training hinzufügen">+</button>
           </div>
         </div>
       </section>

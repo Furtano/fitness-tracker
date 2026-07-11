@@ -1,11 +1,17 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../database/database_helper.dart';
 import '../l10n/app_localizations.dart';
 import '../models/exercise.dart';
 import '../models/training_plan.dart';
 import '../models/workout_entry.dart';
+
+const _appLogoAsset = 'web/icons/Icon-512.png';
 
 class TrainingPlanScreen extends StatefulWidget {
   const TrainingPlanScreen({super.key});
@@ -396,7 +402,7 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
     });
   }
 
-  void _archivePlan() {
+  Future<void> _archivePlan() async {
     final completedRun = TrainingPlanRun(
       completedAt: DateTime.now(),
       steps: _renumberSteps(_plan.steps),
@@ -405,7 +411,107 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
       steps: _resetSteps(_plan.steps),
       runs: [..._plan.runs, completedRun],
     );
+    await _showCompletedPlanShareDialog(completedRun);
+    if (!mounted) return;
     Navigator.pop(context, archivedPlan);
+  }
+
+  Future<void> _showCompletedPlanShareDialog(TrainingPlanRun run) async {
+    final shareCardKey = GlobalKey();
+
+    await precacheImage(const AssetImage(_appLogoAsset), context);
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: Text(
+              AppLocalizations.of(context).trainingPlanCompletedTitle,
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RepaintBoundary(
+                    key: shareCardKey,
+                    child: _TrainingPlanShareCard(
+                      plan: _plan,
+                      run: run,
+                      exercises: widget.exercises,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    AppLocalizations.of(context).trainingPlanCompletedMessage,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(AppLocalizations.of(context).done),
+              ),
+              FilledButton.icon(
+                onPressed:
+                    () => _shareCompletedRun(
+                      shareCardKey: shareCardKey,
+                      run: run,
+                    ),
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: Text(AppLocalizations.of(context).shareOnInstagram),
+              ),
+            ],
+          ),
+    );
+  }
+
+  Future<void> _shareCompletedRun({
+    required GlobalKey shareCardKey,
+    required TrainingPlanRun run,
+  }) async {
+    await WidgetsBinding.instance.endOfFrame;
+
+    final boundary =
+        shareCardKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+    if (boundary == null) return;
+
+    final image = await boundary.toImage(pixelRatio: 3);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    final bytes = byteData?.buffer.asUint8List();
+    if (bytes == null) return;
+    if (!mounted) return;
+
+    final strings = AppLocalizations.of(context);
+    final fileName =
+        'training-${_plan.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}.png';
+
+    await SharePlus.instance.share(
+      ShareParams(
+        title: strings.shareTrainingPlan,
+        text: _buildShareCaption(run),
+        files: [XFile.fromData(bytes, mimeType: 'image/png', name: fileName)],
+        fileNameOverrides: [fileName],
+      ),
+    );
+  }
+
+  String _buildShareCaption(TrainingPlanRun run) {
+    final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
+    final stats = _TrainingPlanRunStats.from(run, weightUnit);
+
+    return strings.trainingPlanShareCaption(
+      _plan.name,
+      stats.exerciseCount,
+      stats.totalReps,
+      stats.formattedVolume,
+      weightUnit.label,
+    );
   }
 
   Widget _buildRunHistory(
@@ -690,6 +796,283 @@ class _TrainingPlanWorkoutEntryDialogState
           child: Text(strings.cancel),
         ),
         FilledButton(onPressed: _save, child: Text(strings.save)),
+      ],
+    );
+  }
+}
+
+class _TrainingPlanRunStats {
+  const _TrainingPlanRunStats({
+    required this.exerciseCount,
+    required this.totalReps,
+    required this.formattedVolume,
+  });
+
+  final int exerciseCount;
+  final int totalReps;
+  final String formattedVolume;
+
+  factory _TrainingPlanRunStats.from(
+    TrainingPlanRun run,
+    WeightUnit weightUnit,
+  ) {
+    final totalReps = run.steps.fold<int>(
+      0,
+      (sum, step) => sum + (step.reps ?? 0),
+    );
+    final totalVolumeKg = run.steps.fold<double>(
+      0,
+      (sum, step) => sum + ((step.weight ?? 0) * (step.reps ?? 0)),
+    );
+
+    return _TrainingPlanRunStats(
+      exerciseCount: run.steps.length,
+      totalReps: totalReps,
+      formattedVolume: weightUnit
+          .fromStoredKg(totalVolumeKg)
+          .toStringAsFixed(0),
+    );
+  }
+}
+
+class _TrainingPlanShareCard extends StatelessWidget {
+  const _TrainingPlanShareCard({
+    required this.plan,
+    required this.run,
+    required this.exercises,
+  });
+
+  final TrainingPlan plan;
+  final TrainingPlanRun run;
+  final List<Exercise> exercises;
+
+  Exercise? _exerciseFor(int exerciseId) {
+    for (final exercise in exercises) {
+      if (exercise.id == exerciseId) return exercise;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
+    final stats = _TrainingPlanRunStats.from(run, weightUnit);
+    final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
+    final colorScheme = Theme.of(context).colorScheme;
+    final topSteps = run.steps.take(4).toList();
+
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        width: 320,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF10241D), Color(0xFF247456), Color(0xFFE7B95E)],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              blurRadius: 26,
+              offset: Offset(0, 14),
+              color: Color(0x33000000),
+            ),
+          ],
+        ),
+        child: DefaultTextStyle(
+          style: const TextStyle(color: Colors.white),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        _appLogoAsset,
+                        fit: BoxFit.cover,
+                        errorBuilder:
+                            (context, error, stackTrace) => const Icon(
+                              Icons.fitness_center,
+                              color: Colors.white,
+                            ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'fitness-tracker',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                  const Spacer(),
+                  Text(
+                    dateFormat.format(run.completedAt),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.78),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+              Text(
+                strings.trainingPlanShareHeadline,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                plan.name,
+                style: const TextStyle(
+                  fontSize: 34,
+                  height: 1.02,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                strings.trainingPlanShareSubtitle,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Colors.white.withValues(alpha: 0.82),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.22),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _TrainingPlanShareStat(
+                        value: '${stats.exerciseCount}',
+                        label: strings.exercises,
+                      ),
+                    ),
+                    Expanded(
+                      child: _TrainingPlanShareStat(
+                        value: '${stats.totalReps}',
+                        label: strings.reps,
+                      ),
+                    ),
+                    Expanded(
+                      child: _TrainingPlanShareStat(
+                        value: stats.formattedVolume,
+                        label: weightUnit.label,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              ...topSteps.map((step) {
+                final exercise = _exerciseFor(step.exerciseId);
+                final name =
+                    exercise == null
+                        ? strings.deletedExercise
+                        : strings.exerciseName(
+                          exercise.name,
+                          defaultNameKey: exercise.defaultNameKey,
+                        );
+                final weight = step.weight;
+                final reps = step.reps;
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle,
+                        size: 18,
+                        color: colorScheme.primaryContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if (weight != null && reps != null)
+                        Text(
+                          strings.entryTitle(weight, reps, weightUnit),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            fontSize: 12,
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+              const SizedBox(height: 10),
+              Text(
+                strings.trainingPlanShareSummary(
+                  stats.exerciseCount,
+                  stats.totalReps,
+                  stats.formattedVolume,
+                  weightUnit.label,
+                ),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrainingPlanShareStat extends StatelessWidget {
+  const _TrainingPlanShareStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.white.withValues(alpha: 0.72),
+          ),
+        ),
       ],
     );
   }
