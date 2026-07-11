@@ -8,6 +8,7 @@ import '../models/workout_entry.dart';
 import '../widgets/weight_chart.dart';
 import '../services/export_service.dart';
 import '../services/pr_service.dart';
+import 'exercise_list_screen.dart';
 
 class ExerciseDetailScreen extends StatefulWidget {
   final Exercise exercise;
@@ -279,9 +280,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(exerciseName),
-        actions: [
+      appBar: FitnessTrackerAppBar(
+        title: exerciseName,
+        itemCount: _entries.length,
+        additionalActions: [
           if (_entries.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.ios_share),

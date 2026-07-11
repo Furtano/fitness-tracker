@@ -132,66 +132,11 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final weightUnit = AppLocaleScope.of(context).weightUnit;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Text(strings.exercises),
-            const SizedBox(width: 8),
-            Text(
-              '${_db.serverStorageEnabled ? strings.server : strings.local}:${_exercises.length}',
-              style: const TextStyle(fontSize: 11, color: Colors.grey),
-            ),
-            const SizedBox(width: 8),
-            ValueListenableBuilder<bool>(
-              valueListenable: _db.isOnline,
-              builder:
-                  (context, online, child) => ValueListenableBuilder<int>(
-                    valueListenable: _db.pendingCount,
-                    builder: (context, pending, child) {
-                      if (online && pending == 0) {
-                        return const SizedBox.shrink();
-                      }
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: online ? Colors.orange : Colors.red.shade400,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          online ? '↑$pending' : 'Offline',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.white,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-            ),
-          ],
-        ),
-        actions: [
-          const ThemeMenuButton(),
-          const WeightUnitMenuButton(),
-          const LanguageMenuButton(),
-          IconButton(
-            icon: const Icon(Icons.ios_share),
-            tooltip: strings.exportAll,
-            onPressed: () => ExportService.exportAll(weightUnit),
-          ),
-          if (_db.serverStorageEnabled)
-            IconButton(
-              icon: const Icon(Icons.logout),
-              tooltip: strings.logout,
-              onPressed: () => _db.logout(),
-            ),
-        ],
+      appBar: FitnessTrackerAppBar(
+        title: strings.exercises,
+        itemCount: _exercises.length,
       ),
       body: ValueListenableBuilder<bool>(
         valueListenable: _db.isOnline,
@@ -283,6 +228,92 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
         onPressed: _addExercise,
         child: const Icon(Icons.add),
       ),
+    );
+  }
+}
+
+class FitnessTrackerAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const FitnessTrackerAppBar({
+    super.key,
+    required this.title,
+    required this.itemCount,
+    this.additionalActions = const [],
+  });
+
+  final String title;
+  final int itemCount;
+  final List<Widget> additionalActions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final weightUnit = AppLocaleScope.of(context).weightUnit;
+    final db = DatabaseHelper();
+
+    return AppBar(
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${db.serverStorageEnabled ? strings.server : strings.local}:$itemCount',
+            style: const TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+          const SizedBox(width: 8),
+          ValueListenableBuilder<bool>(
+            valueListenable: db.isOnline,
+            builder:
+                (context, online, child) => ValueListenableBuilder<int>(
+                  valueListenable: db.pendingCount,
+                  builder: (context, pending, child) {
+                    if (online && pending == 0) {
+                      return const SizedBox.shrink();
+                    }
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: online ? Colors.orange : Colors.red.shade400,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        online ? '↑$pending' : 'Offline',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.white,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+          ),
+        ],
+      ),
+      actions: [
+        const ThemeMenuButton(),
+        const WeightUnitMenuButton(),
+        const LanguageMenuButton(),
+        IconButton(
+          icon: const Icon(Icons.ios_share),
+          tooltip: strings.exportAll,
+          onPressed: () => ExportService.exportAll(weightUnit),
+        ),
+        if (db.serverStorageEnabled)
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: strings.logout,
+            onPressed: () => db.logout(),
+          ),
+        ...additionalActions,
+      ],
     );
   }
 }

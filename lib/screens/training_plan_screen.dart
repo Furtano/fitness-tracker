@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../models/exercise.dart';
 import '../models/training_plan.dart';
 import '../models/workout_entry.dart';
+import 'exercise_list_screen.dart';
 
 const _appLogoAsset = 'web/icons/Icon-512.png';
 
@@ -87,9 +88,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final strings = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.trainingPlans),
-        actions: const [ThemeMenuButton(), LanguageMenuButton()],
+      appBar: FitnessTrackerAppBar(
+        title: strings.trainingPlans,
+        itemCount: _plans.length,
       ),
       body:
           _plans.isEmpty
@@ -579,9 +580,10 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
         Navigator.pop(context, _plan);
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(_plan.name),
-          actions: [
+        appBar: FitnessTrackerAppBar(
+          title: _plan.name,
+          itemCount: _plan.steps.length,
+          additionalActions: [
             IconButton(
               icon: const Icon(Icons.restart_alt),
               tooltip: strings.resetTrainingPlan,

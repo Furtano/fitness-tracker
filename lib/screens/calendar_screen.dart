@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
 import '../l10n/app_localizations.dart';
+import 'exercise_list_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -76,9 +77,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
             .length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.trainingCalendar),
-        actions: const [ThemeMenuButton(), LanguageMenuButton()],
+      appBar: FitnessTrackerAppBar(
+        title: strings.trainingCalendar,
+        itemCount: trainedCount,
       ),
       body: Column(
         children: [
