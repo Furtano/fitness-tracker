@@ -566,7 +566,6 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
     final weightUnit = AppLocaleScope.of(context).weightUnit;
     final dateFormat = DateFormat('dd.MM.yyyy', strings.dateLocale);
     final completed = _plan.steps.where((step) => step.completed).length;
@@ -619,53 +618,26 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
                             defaultNameKey: exercise.defaultNameKey,
                           );
 
-                  return ListTile(
+                  return _TrainingRouteStepTile(
                     key: ValueKey(step.exerciseId),
-                    leading: CircleAvatar(
-                      backgroundColor:
-                          step.completed
-                              ? colorScheme.primary
-                              : isCurrent
-                              ? colorScheme.primaryContainer
-                              : null,
-                      foregroundColor:
-                          step.completed
-                              ? colorScheme.onPrimary
-                              : isCurrent
-                              ? colorScheme.onPrimaryContainer
-                              : null,
-                      child:
-                          step.completed
-                              ? const Icon(Icons.check)
-                              : Text('${index + 1}'),
+                    stepNumber: index + 1,
+                    exerciseName: exerciseName,
+                    statusText:
+                        isCurrent
+                            ? strings.currentTrainingStop
+                            : strings.trainingStop(index + 1),
+                    isCompleted: step.completed,
+                    isCurrent: isCurrent,
+                    isFirst: index == 0,
+                    isLast: index == _plan.steps.length - 1,
+                    onToggle: () => _toggleStep(index),
+                    dragHandle: ReorderableDragStartListener(
+                      index: index,
+                      child: const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Icon(Icons.drag_handle),
+                      ),
                     ),
-                    title: Text(exerciseName),
-                    subtitle: Text(
-                      isCurrent
-                          ? strings.currentTrainingStop
-                          : strings.trainingStop(index + 1),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            step.completed
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                          ),
-                          onPressed: () => _toggleStep(index),
-                        ),
-                        ReorderableDragStartListener(
-                          index: index,
-                          child: const Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Icon(Icons.drag_handle),
-                          ),
-                        ),
-                      ],
-                    ),
-                    onTap: () => _toggleStep(index),
                   );
                 },
               ),
@@ -685,6 +657,164 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
                   ? strings.archiveTrainingPlan
                   : strings.finishTrainingPlan,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrainingRouteStepTile extends StatelessWidget {
+  const _TrainingRouteStepTile({
+    super.key,
+    required this.stepNumber,
+    required this.exerciseName,
+    required this.statusText,
+    required this.isCompleted,
+    required this.isCurrent,
+    required this.isFirst,
+    required this.isLast,
+    required this.onToggle,
+    required this.dragHandle,
+  });
+
+  final int stepNumber;
+  final String exerciseName;
+  final String statusText;
+  final bool isCompleted;
+  final bool isCurrent;
+  final bool isFirst;
+  final bool isLast;
+  final VoidCallback onToggle;
+  final Widget dragHandle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final markerColor =
+        isCompleted || isCurrent
+            ? colorScheme.primary
+            : colorScheme.outlineVariant;
+    final roadColor = colorScheme.outlineVariant.withValues(alpha: 0.7);
+    final tileColor =
+        isCurrent
+            ? colorScheme.primaryContainer.withValues(alpha: 0.72)
+            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.44);
+    final borderColor =
+        isCurrent ? colorScheme.primary : colorScheme.outlineVariant;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onToggle,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: tileColor,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: borderColor, width: isCurrent ? 2 : 1),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 72,
+                height: 88,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      top: isFirst ? 44 : 0,
+                      bottom: isLast ? 44 : 0,
+                      child: Container(
+                        width: 12,
+                        decoration: BoxDecoration(
+                          color: roadColor,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: markerColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: colorScheme.surface,
+                          width: 3,
+                        ),
+                      ),
+                      child: Icon(
+                        isCompleted
+                            ? Icons.check
+                            : isCurrent
+                          ? Icons.fitness_center
+                            : Icons.place,
+                        color:
+                            isCompleted || isCurrent
+                                ? colorScheme.onPrimary
+                                : colorScheme.onSurfaceVariant,
+                        size: isCurrent ? 22 : 20,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        exerciseName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight:
+                              isCurrent ? FontWeight.w800 : FontWeight.w600,
+                          color:
+                              isCurrent
+                                  ? colorScheme.onPrimaryContainer
+                                  : colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        statusText,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color:
+                              isCurrent
+                                  ? colorScheme.onPrimaryContainer
+                                  : colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        isCompleted
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                      ),
+                      onPressed: onToggle,
+                    ),
+                    dragHandle,
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
