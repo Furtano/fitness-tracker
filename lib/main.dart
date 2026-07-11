@@ -54,10 +54,14 @@ class FitnessTrackerApp extends StatefulWidget {
 
 class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
   static const _localeKey = 'app_locale';
+  static const _themeKey = 'app_theme';
+  static const _themeModeKey = 'theme_mode';
   static const _weightUnitKey = 'weight_unit';
 
   final _prefs = SharedPreferencesAsync();
   Locale _locale = const Locale('de');
+  AppTheme _theme = AppTheme.teal;
+  ThemeMode _themeMode = ThemeMode.system;
   WeightUnit _weightUnit = WeightUnit.kg;
 
   @override
@@ -68,6 +72,8 @@ class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
 
   Future<void> _loadLocale() async {
     final languageCode = await _prefs.getString(_localeKey);
+    final storedTheme = await _prefs.getString(_themeKey);
+    final storedThemeMode = await _prefs.getString(_themeModeKey);
     final storedUnit = await _prefs.getString(_weightUnitKey);
     if (!mounted) return;
 
@@ -80,6 +86,8 @@ class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
             : _locale;
     setState(() {
       _locale = locale;
+      _theme = _parseTheme(storedTheme) ?? _theme;
+      _themeMode = _parseThemeMode(storedThemeMode) ?? _themeMode;
       _weightUnit =
           _parseWeightUnit(storedUnit) ??
           AppLocalizations(locale).defaultWeightUnit;
@@ -97,6 +105,18 @@ class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
     await _prefs.setString(_weightUnitKey, defaultUnit.name);
   }
 
+  Future<void> _setTheme(AppTheme theme) async {
+    if (theme == _theme) return;
+    setState(() => _theme = theme);
+    await _prefs.setString(_themeKey, theme.name);
+  }
+
+  Future<void> _setThemeMode(ThemeMode themeMode) async {
+    if (themeMode == _themeMode) return;
+    setState(() => _themeMode = themeMode);
+    await _prefs.setString(_themeModeKey, themeMode.name);
+  }
+
   Future<void> _setWeightUnit(WeightUnit unit) async {
     if (unit == _weightUnit) return;
     setState(() => _weightUnit = unit);
@@ -111,11 +131,52 @@ class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
     return null;
   }
 
+  AppTheme? _parseTheme(String? value) {
+    if (value == null) return null;
+    for (final theme in AppTheme.values) {
+      if (theme.name == value) return theme;
+    }
+    return null;
+  }
+
+  ThemeMode? _parseThemeMode(String? value) {
+    if (value == null) return null;
+    for (final themeMode in ThemeMode.values) {
+      if (themeMode.name == value) return themeMode;
+    }
+    return null;
+  }
+
+  ThemeData _buildTheme(AppTheme theme, Brightness brightness) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: theme.seedColor,
+      brightness: brightness,
+    );
+
+    return ThemeData(
+      colorScheme: colorScheme,
+      useMaterial3: true,
+      brightness: brightness,
+      appBarTheme: AppBarTheme(
+        centerTitle: false,
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        indicatorColor: colorScheme.secondaryContainer,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppLocaleScope(
       locale: _locale,
       setLocale: _setLocale,
+      theme: _theme,
+      setTheme: _setTheme,
+      themeMode: _themeMode,
+      setThemeMode: _setThemeMode,
       weightUnit: _weightUnit,
       setWeightUnit: _setWeightUnit,
       child: MaterialApp(
@@ -129,16 +190,9 @@ class _FitnessTrackerAppState extends State<FitnessTrackerApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        theme: ThemeData(
-          colorSchemeSeed: Colors.teal,
-          useMaterial3: true,
-          brightness: Brightness.light,
-        ),
-        darkTheme: ThemeData(
-          colorSchemeSeed: Colors.teal,
-          useMaterial3: true,
-          brightness: Brightness.dark,
-        ),
+        theme: _buildTheme(_theme, Brightness.light),
+        darkTheme: _buildTheme(_theme, Brightness.dark),
+        themeMode: _themeMode,
         home: const _AuthGate(),
       ),
     );

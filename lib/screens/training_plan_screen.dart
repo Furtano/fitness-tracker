@@ -89,7 +89,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.trainingPlans),
-        actions: const [LanguageMenuButton()],
+        actions: const [
+          ThemeModeMenuButton(),
+          ThemeMenuButton(),
+          LanguageMenuButton(),
+        ],
       ),
       body:
           _plans.isEmpty

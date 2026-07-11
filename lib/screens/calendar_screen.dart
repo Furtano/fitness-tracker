@@ -43,26 +43,46 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final monthName = DateFormat('MMMM yyyy', strings.dateLocale).format(_currentMonth);
+    final monthName = DateFormat(
+      'MMMM yyyy',
+      strings.dateLocale,
+    ).format(_currentMonth);
     final today = DateTime.now();
     final todayNorm = DateTime(today.year, today.month, today.day);
 
-    final firstDayOfMonth = DateTime(_currentMonth.year, _currentMonth.month, 1);
-    final lastDayOfMonth = DateTime(_currentMonth.year, _currentMonth.month + 1, 0);
+    final firstDayOfMonth = DateTime(
+      _currentMonth.year,
+      _currentMonth.month,
+      1,
+    );
+    final lastDayOfMonth = DateTime(
+      _currentMonth.year,
+      _currentMonth.month + 1,
+      0,
+    );
     final startWeekday = firstDayOfMonth.weekday; // 1=Mon
 
     final daysInMonth = lastDayOfMonth.day;
     final totalCells = ((startWeekday - 1) + daysInMonth);
     final rows = (totalCells / 7).ceil();
 
-    final trainedCount = _trainingDays
-        .where((d) => d.month == _currentMonth.month && d.year == _currentMonth.year)
-        .length;
+    final trainedCount =
+        _trainingDays
+            .where(
+              (d) =>
+                  d.month == _currentMonth.month &&
+                  d.year == _currentMonth.year,
+            )
+            .length;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.trainingCalendar),
-        actions: const [LanguageMenuButton()],
+        actions: const [
+          ThemeModeMenuButton(),
+          ThemeMenuButton(),
+          LanguageMenuButton(),
+        ],
       ),
       body: Column(
         children: [
@@ -91,19 +111,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
-              children: strings.weekdays
-                  .map((d) => Expanded(
-                        child: Center(
-                          child: Text(
-                            d,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: colorScheme.onSurfaceVariant,
+              children:
+                  strings.weekdays
+                      .map(
+                        (d) => Expanded(
+                          child: Center(
+                            child: Text(
+                              d,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
-                      ))
-                  .toList(),
+                      )
+                      .toList(),
             ),
           ),
           const SizedBox(height: 4),
@@ -122,7 +145,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     }
 
                     final date = DateTime(
-                        _currentMonth.year, _currentMonth.month, dayNum);
+                      _currentMonth.year,
+                      _currentMonth.month,
+                      dayNum,
+                    );
                     final isTrained = _trainingDays.contains(date);
                     final isToday = date == todayNorm;
 
@@ -131,23 +157,29 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         height: 48,
                         margin: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: isTrained
-                              ? colorScheme.primary
-                              : isToday
+                          color:
+                              isTrained
+                                  ? colorScheme.primary
+                                  : isToday
                                   ? colorScheme.primaryContainer
                                   : null,
                           borderRadius: BorderRadius.circular(8),
-                          border: isToday && !isTrained
-                              ? Border.all(color: colorScheme.primary, width: 2)
-                              : null,
+                          border:
+                              isToday && !isTrained
+                                  ? Border.all(
+                                    color: colorScheme.primary,
+                                    width: 2,
+                                  )
+                                  : null,
                         ),
                         child: Center(
                           child: Text(
                             '$dayNum',
                             style: TextStyle(
-                              color: isTrained
-                                  ? colorScheme.onPrimary
-                                  : isToday
+                              color:
+                                  isTrained
+                                      ? colorScheme.onPrimary
+                                      : isToday
                                       ? colorScheme.primary
                                       : null,
                               fontWeight:

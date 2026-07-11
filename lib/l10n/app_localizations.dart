@@ -1,5 +1,17 @@
 import 'package:flutter/material.dart';
 
+enum AppTheme {
+  teal(Colors.teal),
+  forest(Color(0xFF3F7D20)),
+  ocean(Color(0xFF0B75B7)),
+  ember(Color(0xFFC65A1E)),
+  berry(Color(0xFFB12A5B));
+
+  const AppTheme(this.seedColor);
+
+  final Color seedColor;
+}
+
 enum WeightUnit {
   kg,
   lb;
@@ -71,6 +83,8 @@ class AppLocalizations {
 
   String get appTitle => 'Fitness Tracker';
   String get language => _text('language');
+  String get theme => _text('theme');
+  String get themeMode => _text('themeMode');
   String get exercises => _text('exercises');
   String get trainingPlans => _text('trainingPlans');
   String get calendar => _text('calendar');
@@ -142,6 +156,24 @@ class AppLocalizations {
 
   String trainingStop(int index) =>
       _template('trainingStop', {'index': '$index'});
+
+  String themeName(AppTheme theme) {
+    return switch (theme) {
+      AppTheme.teal => _text('themeTeal'),
+      AppTheme.forest => _text('themeForest'),
+      AppTheme.ocean => _text('themeOcean'),
+      AppTheme.ember => _text('themeEmber'),
+      AppTheme.berry => _text('themeBerry'),
+    };
+  }
+
+  String themeModeName(ThemeMode themeMode) {
+    return switch (themeMode) {
+      ThemeMode.system => _text('themeModeSystem'),
+      ThemeMode.light => _text('themeModeLight'),
+      ThemeMode.dark => _text('themeModeDark'),
+    };
+  }
 
   String trainingPlanShareSummary(
     int exercises,
@@ -270,6 +302,16 @@ class AppLocalizations {
   static const Map<String, Map<String, String>> _localizedValues = {
     'de': {
       'language': 'Sprache',
+      'theme': 'Theme',
+      'themeMode': 'Darstellung',
+      'themeTeal': 'Teal',
+      'themeForest': 'Wald',
+      'themeOcean': 'Ozean',
+      'themeEmber': 'Ember',
+      'themeBerry': 'Berry',
+      'themeModeSystem': 'System',
+      'themeModeLight': 'Hell',
+      'themeModeDark': 'Dunkel',
       'exercises': 'Geräte',
       'trainingPlans': 'Pläne',
       'calendar': 'Kalender',
@@ -352,6 +394,16 @@ class AppLocalizations {
     },
     'en': {
       'language': 'Language',
+      'theme': 'Theme',
+      'themeMode': 'Appearance',
+      'themeTeal': 'Teal',
+      'themeForest': 'Forest',
+      'themeOcean': 'Ocean',
+      'themeEmber': 'Ember',
+      'themeBerry': 'Berry',
+      'themeModeSystem': 'System',
+      'themeModeLight': 'Light',
+      'themeModeDark': 'Dark',
       'exercises': 'Machines',
       'trainingPlans': 'Plans',
       'calendar': 'Calendar',
@@ -431,6 +483,16 @@ class AppLocalizations {
     },
     'es': {
       'language': 'Idioma',
+      'theme': 'Tema',
+      'themeMode': 'Apariencia',
+      'themeTeal': 'Verde azulado',
+      'themeForest': 'Bosque',
+      'themeOcean': 'Océano',
+      'themeEmber': 'Brasa',
+      'themeBerry': 'Baya',
+      'themeModeSystem': 'Sistema',
+      'themeModeLight': 'Claro',
+      'themeModeDark': 'Oscuro',
       'exercises': 'Máquinas',
       'trainingPlans': 'Planes',
       'calendar': 'Calendario',
@@ -592,6 +654,10 @@ class AppLocaleScope extends InheritedWidget {
     super.key,
     required this.locale,
     required this.setLocale,
+    required this.theme,
+    required this.setTheme,
+    required this.themeMode,
+    required this.setThemeMode,
     required this.weightUnit,
     required this.setWeightUnit,
     required super.child,
@@ -599,6 +665,10 @@ class AppLocaleScope extends InheritedWidget {
 
   final Locale locale;
   final ValueChanged<Locale> setLocale;
+  final AppTheme theme;
+  final ValueChanged<AppTheme> setTheme;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> setThemeMode;
   final WeightUnit weightUnit;
   final ValueChanged<WeightUnit> setWeightUnit;
 
@@ -610,7 +680,96 @@ class AppLocaleScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppLocaleScope oldWidget) {
-    return locale != oldWidget.locale || weightUnit != oldWidget.weightUnit;
+    return locale != oldWidget.locale ||
+        theme != oldWidget.theme ||
+        themeMode != oldWidget.themeMode ||
+        weightUnit != oldWidget.weightUnit;
+  }
+}
+
+class ThemeModeMenuButton extends StatelessWidget {
+  const ThemeModeMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppLocaleScope.of(context);
+    final strings = AppLocalizations.of(context);
+
+    return PopupMenuButton<ThemeMode>(
+      icon: Icon(switch (scope.themeMode) {
+        ThemeMode.light => Icons.light_mode_outlined,
+        ThemeMode.dark => Icons.dark_mode_outlined,
+        ThemeMode.system => Icons.brightness_auto_outlined,
+      }),
+      tooltip: strings.themeMode,
+      initialValue: scope.themeMode,
+      onSelected: scope.setThemeMode,
+      itemBuilder: (context) {
+        return ThemeMode.values.map((themeMode) {
+          final selected = themeMode == scope.themeMode;
+          return PopupMenuItem(
+            value: themeMode,
+            child: Row(
+              children: [
+                Icon(
+                  selected
+                      ? Icons.check
+                      : switch (themeMode) {
+                        ThemeMode.light => Icons.light_mode_outlined,
+                        ThemeMode.dark => Icons.dark_mode_outlined,
+                        ThemeMode.system => Icons.brightness_auto_outlined,
+                      },
+                  size: 18,
+                ),
+                const SizedBox(width: 12),
+                Text(strings.themeModeName(themeMode)),
+              ],
+            ),
+          );
+        }).toList();
+      },
+    );
+  }
+}
+
+class ThemeMenuButton extends StatelessWidget {
+  const ThemeMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppLocaleScope.of(context);
+    final strings = AppLocalizations.of(context);
+
+    return PopupMenuButton<AppTheme>(
+      icon: const Icon(Icons.palette_outlined),
+      tooltip: strings.theme,
+      initialValue: scope.theme,
+      onSelected: scope.setTheme,
+      itemBuilder: (context) {
+        return AppTheme.values.map((theme) {
+          final selected = theme == scope.theme;
+          return PopupMenuItem(
+            value: theme,
+            child: Row(
+              children: [
+                Icon(selected ? Icons.check : Icons.circle, size: 18),
+                const SizedBox(width: 12),
+                Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: theme.seedColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(strings.themeName(theme)),
+              ],
+            ),
+          );
+        }).toList();
+      },
+    );
   }
 }
 
