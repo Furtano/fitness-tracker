@@ -687,51 +687,6 @@ class AppLocaleScope extends InheritedWidget {
   }
 }
 
-class ThemeModeMenuButton extends StatelessWidget {
-  const ThemeModeMenuButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scope = AppLocaleScope.of(context);
-    final strings = AppLocalizations.of(context);
-
-    return PopupMenuButton<ThemeMode>(
-      icon: Icon(switch (scope.themeMode) {
-        ThemeMode.light => Icons.light_mode_outlined,
-        ThemeMode.dark => Icons.dark_mode_outlined,
-        ThemeMode.system => Icons.brightness_auto_outlined,
-      }),
-      tooltip: strings.themeMode,
-      initialValue: scope.themeMode,
-      onSelected: scope.setThemeMode,
-      itemBuilder: (context) {
-        return ThemeMode.values.map((themeMode) {
-          final selected = themeMode == scope.themeMode;
-          return PopupMenuItem(
-            value: themeMode,
-            child: Row(
-              children: [
-                Icon(
-                  selected
-                      ? Icons.check
-                      : switch (themeMode) {
-                        ThemeMode.light => Icons.light_mode_outlined,
-                        ThemeMode.dark => Icons.dark_mode_outlined,
-                        ThemeMode.system => Icons.brightness_auto_outlined,
-                      },
-                  size: 18,
-                ),
-                const SizedBox(width: 12),
-                Text(strings.themeModeName(themeMode)),
-              ],
-            ),
-          );
-        }).toList();
-      },
-    );
-  }
-}
-
 class ThemeMenuButton extends StatelessWidget {
   const ThemeMenuButton({super.key});
 
@@ -740,34 +695,79 @@ class ThemeMenuButton extends StatelessWidget {
     final scope = AppLocaleScope.of(context);
     final strings = AppLocalizations.of(context);
 
-    return PopupMenuButton<AppTheme>(
+    return PopupMenuButton<Object>(
       icon: const Icon(Icons.palette_outlined),
       tooltip: strings.theme,
-      initialValue: scope.theme,
-      onSelected: scope.setTheme,
+      onSelected: (value) {
+        switch (value) {
+          case AppTheme theme:
+            scope.setTheme(theme);
+          case ThemeMode themeMode:
+            scope.setThemeMode(themeMode);
+        }
+      },
       itemBuilder: (context) {
-        return AppTheme.values.map((theme) {
-          final selected = theme == scope.theme;
-          return PopupMenuItem(
-            value: theme,
-            child: Row(
-              children: [
-                Icon(selected ? Icons.check : Icons.circle, size: 18),
-                const SizedBox(width: 12),
-                Container(
-                  width: 18,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: theme.seedColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(strings.themeName(theme)),
-              ],
+        return [
+          PopupMenuItem<Object>(
+            enabled: false,
+            child: Text(
+              strings.theme,
+              style: Theme.of(context).textTheme.labelLarge,
             ),
-          );
-        }).toList();
+          ),
+          ...AppTheme.values.map((theme) {
+            final selected = theme == scope.theme;
+            return PopupMenuItem<Object>(
+              value: theme,
+              child: Row(
+                children: [
+                  Icon(selected ? Icons.check : Icons.circle, size: 18),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: theme.seedColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(strings.themeName(theme)),
+                ],
+              ),
+            );
+          }),
+          const PopupMenuDivider(),
+          PopupMenuItem<Object>(
+            enabled: false,
+            child: Text(
+              strings.themeMode,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          ...ThemeMode.values.map((themeMode) {
+            final selected = themeMode == scope.themeMode;
+            return PopupMenuItem<Object>(
+              value: themeMode,
+              child: Row(
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.check
+                        : switch (themeMode) {
+                          ThemeMode.light => Icons.light_mode_outlined,
+                          ThemeMode.dark => Icons.dark_mode_outlined,
+                          ThemeMode.system => Icons.brightness_auto_outlined,
+                        },
+                    size: 18,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(strings.themeModeName(themeMode)),
+                ],
+              ),
+            );
+          }),
+        ];
       },
     );
   }

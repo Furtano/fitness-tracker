@@ -177,7 +177,6 @@ class _ExerciseListScreenState extends State<ExerciseListScreen> {
           ],
         ),
         actions: [
-          const ThemeModeMenuButton(),
           const ThemeMenuButton(),
           const WeightUnitMenuButton(),
           const LanguageMenuButton(),

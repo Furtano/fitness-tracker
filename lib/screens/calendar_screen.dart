@@ -78,11 +78,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.trainingCalendar),
-        actions: const [
-          ThemeModeMenuButton(),
-          ThemeMenuButton(),
-          LanguageMenuButton(),
-        ],
+        actions: const [ThemeMenuButton(), LanguageMenuButton()],
       ),
       body: Column(
         children: [
