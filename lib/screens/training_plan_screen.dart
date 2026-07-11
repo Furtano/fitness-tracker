@@ -770,19 +770,19 @@ class _TrainingRouteStepTile extends StatelessWidget {
                           width: 3,
                         ),
                       ),
-                      child: Icon(
-                        isCompleted
-                            ? Icons.check
-                            : isCurrent
-                            ? Icons.fitness_center
-                            : Icons.place,
-                        color:
-                          isCompleted
-                            ? colorScheme.surface
-                            : isCurrent
-                            ? colorScheme.onPrimary
-                            : colorScheme.onSurfaceVariant,
-                        size: isCurrent ? 22 : 20,
+                      child: Center(
+                        child: Text(
+                          '$stepNumber',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color:
+                                isCompleted
+                                    ? colorScheme.surface
+                                    : isCurrent
+                                    ? colorScheme.onPrimary
+                                    : colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
                   ],
