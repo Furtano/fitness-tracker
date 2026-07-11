@@ -41,8 +41,8 @@
               <dd>Sprachen</dd>
             </div>
             <div>
-              <dt>kg/lb</dt>
-              <dd>Einheiten</dd>
+              <dt>3/5</dt>
+              <dd>Planfortschritt</dd>
             </div>
             <div>
               <dt>5</dt>
@@ -141,8 +141,8 @@
           </article>
           <article class="feature-card">
             <span class="feature-mark">04</span>
-            <h3>Trainingspläne abarbeiten</h3>
-            <p>Erstelle Pläne aus deinen Übungen, hake Sätze direkt im Plan ab und springe automatisch zum nächsten offenen Schritt.</p>
+            <h3>Trainingspläne mit Fortschritt</h3>
+            <p>Der ausgewählte Plan zeigt erledigte Schritte, den nächsten Satz und den aktuellen Fortschritt direkt sichtbar an.</p>
           </article>
           <article class="feature-card">
             <span class="feature-mark">05</span>
@@ -184,28 +184,70 @@
         </div>
       </section>
 
-      <section class="feature-section" id="plans" aria-labelledby="plans-title">
-        <div class="section-heading">
+      <section class="plan-section" id="plans" aria-labelledby="plans-title">
+        <div class="plan-copy">
           <p class="eyebrow">Trainingspläne</p>
-          <h2 id="plans-title">Ein Plan bleibt ein Plan, bis jeder Satz geloggt ist.</h2>
+          <h2 id="plans-title">Der ausgewählte Plan zeigt sofort, wo du stehst.</h2>
+          <p>Wähle einen Trainingsplan, starte die Route und arbeite Schritt für Schritt durch deine Einheit. Die App zeigt erledigte Übungen, den nächsten offenen Satz und den Gesamtfortschritt des Plans, bevor du archivierst oder teilst.</p>
+          <div class="plan-highlights">
+            <span>Fortschrittsbalken</span>
+            <span>nächster offener Schritt</span>
+            <span>Plan-Historie</span>
+          </div>
         </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-mark">Plan</span>
-            <h3>Aus bestehenden Übungen bauen</h3>
-            <p>Wähle die Übungen aus deiner Liste, gib dem Plan einen Namen und starte ohne doppelte Pflege von Geräten oder Bewegungen.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-mark">Route</span>
-            <h3>Reihenfolge flexibel ändern</h3>
-            <p>Sortiere Schritte per Drag-and-drop, setze einen Plan zurück und arbeite dich mit Fortschrittsanzeige durch die Einheit.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-mark">Share</span>
-            <h3>Durchläufe archivieren und teilen</h3>
-            <p>Abgeschlossene Pläne landen in der Historie. Auf Wunsch erzeugt die App eine Share-Karte mit Übungen, Wiederholungen und Volumen.</p>
-          </article>
-        </div>
+        <article class="plan-progress-card" aria-labelledby="selected-plan-title">
+          <div class="plan-card-header">
+            <div>
+              <span>Ausgewählter Plan</span>
+              <strong id="selected-plan-title">Push Pull Kraft</strong>
+            </div>
+            <b>60%</b>
+          </div>
+          <div class="plan-progress-track" aria-hidden="true">
+            <span></span>
+          </div>
+          <ol class="plan-step-list">
+            <li class="done">
+              <span>1</span>
+              <div>
+                <strong>Beinpresse</strong>
+                <small>120.0 kg · 10 Wdh · erledigt</small>
+              </div>
+            </li>
+            <li class="done">
+              <span>2</span>
+              <div>
+                <strong>Rudern</strong>
+                <small>70.0 kg · 12 Wdh · erledigt</small>
+              </div>
+            </li>
+            <li class="current">
+              <span>3</span>
+              <div>
+                <strong>Bankdrücken</strong>
+                <small>nächster Satz · Werte eintragen</small>
+              </div>
+            </li>
+            <li>
+              <span>4</span>
+              <div>
+                <strong>Latzug</strong>
+                <small>offen</small>
+              </div>
+            </li>
+            <li>
+              <span>5</span>
+              <div>
+                <strong>Schulterdrücken</strong>
+                <small>offen</small>
+              </div>
+            </li>
+          </ol>
+          <div class="plan-card-actions">
+            <span>Archivieren nach Abschluss</span>
+            <strong>Share-Karte bereit</strong>
+          </div>
+        </article>
       </section>
 
       <section class="workflow-section" id="workflow" aria-labelledby="workflow-title">

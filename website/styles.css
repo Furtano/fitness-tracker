@@ -528,7 +528,8 @@ h1 {
 .feature-section,
 .workflow-section,
 .storage-section,
-.theme-section {
+.theme-section,
+.plan-section {
   padding: clamp(64px, 8vw, 112px) clamp(20px, 6vw, 88px);
 }
 
@@ -565,6 +566,173 @@ h2 {
 
 .feature-card:nth-child(even) {
   background: rgba(111, 178, 141, 0.1);
+}
+
+.plan-section {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(320px, 0.76fr);
+  gap: clamp(28px, 6vw, 78px);
+  align-items: center;
+  background:
+    radial-gradient(circle at 78% 24%, rgba(200, 217, 111, 0.16), transparent 24rem),
+    linear-gradient(135deg, #101713, #17251f 58%, #0a0f0d);
+}
+
+.plan-copy p:not(.eyebrow) {
+  max-width: 720px;
+  color: var(--muted);
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+
+.plan-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.plan-highlights span {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: rgba(244, 241, 232, 0.08);
+  font-size: 0.86rem;
+  font-weight: 900;
+}
+
+.plan-progress-card {
+  padding: 20px;
+  border: 1px solid rgba(244, 241, 232, 0.18);
+  border-radius: var(--radius);
+  background: rgba(9, 13, 11, 0.84);
+  box-shadow: var(--shadow);
+}
+
+.plan-card-header,
+.plan-card-actions,
+.plan-step-list li {
+  display: flex;
+  align-items: center;
+}
+
+.plan-card-header {
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.plan-card-header span,
+.plan-step-list small,
+.plan-card-actions span {
+  color: var(--muted);
+}
+
+.plan-card-header span,
+.plan-card-actions,
+.plan-step-list small {
+  font-size: 0.82rem;
+}
+
+.plan-card-header strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.42rem;
+}
+
+.plan-card-header b {
+  min-width: 72px;
+  min-height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #101713;
+  background: var(--lime);
+  font-size: 1.18rem;
+}
+
+.plan-progress-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(244, 241, 232, 0.12);
+}
+
+.plan-progress-track span {
+  width: 60%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--moss), var(--lime));
+}
+
+.plan-step-list {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-step-list li {
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(244, 241, 232, 0.1);
+  border-radius: var(--radius);
+  background: rgba(244, 241, 232, 0.06);
+}
+
+.plan-step-list li > span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  color: var(--muted);
+  background: rgba(244, 241, 232, 0.08);
+  font-weight: 900;
+}
+
+.plan-step-list li div {
+  min-width: 0;
+}
+
+.plan-step-list strong,
+.plan-step-list small {
+  display: block;
+}
+
+.plan-step-list small {
+  margin-top: 3px;
+}
+
+.plan-step-list .done > span {
+  color: #101713;
+  background: var(--moss);
+}
+
+.plan-step-list .current {
+  border-color: rgba(200, 217, 111, 0.52);
+  background: rgba(200, 217, 111, 0.1);
+}
+
+.plan-step-list .current > span {
+  color: #101713;
+  background: var(--lime);
+}
+
+.plan-card-actions {
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(244, 241, 232, 0.12);
+}
+
+.plan-card-actions strong {
+  color: var(--lime);
+  text-align: right;
 }
 
 .theme-section {
@@ -802,7 +970,8 @@ h3 {
   }
 
   .storage-section,
-  .theme-section {
+  .theme-section,
+  .plan-section {
     grid-template-columns: 1fr;
   }
 
@@ -868,7 +1037,8 @@ h3 {
   .feature-section,
   .workflow-section,
   .storage-section,
-  .theme-section {
+  .theme-section,
+  .plan-section {
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -928,6 +1098,17 @@ h3 {
 
   .theme-swatches {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plan-card-header,
+  .plan-card-actions {
+    align-items: flex-start;
+  }
+
+  .plan-card-header b {
+    min-width: 58px;
+    min-height: 58px;
+    font-size: 1rem;
   }
 
   .feature-card {
