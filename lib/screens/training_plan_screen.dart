@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -426,47 +427,59 @@ class _TrainingPlanRouteScreenState extends State<TrainingPlanRouteScreen> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(
-              AppLocalizations.of(context).trainingPlanCompletedTitle,
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RepaintBoundary(
-                    key: shareCardKey,
-                    child: _TrainingPlanShareCard(
-                      plan: _plan,
-                      run: run,
-                      exercises: widget.exercises,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    AppLocalizations.of(context).trainingPlanCompletedMessage,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: Text(AppLocalizations.of(context).done),
-              ),
-              FilledButton.icon(
-                onPressed:
-                    () => _shareCompletedRun(
-                      shareCardKey: shareCardKey,
-                      run: run,
-                    ),
-                icon: const Icon(Icons.camera_alt_outlined),
-                label: Text(AppLocalizations.of(context).shareOnInstagram),
-              ),
-            ],
+      builder: (dialogContext) {
+        final strings = AppLocalizations.of(dialogContext);
+        final screenWidth = MediaQuery.sizeOf(dialogContext).width;
+        final cardWidth = math.min(320.0, math.max(240.0, screenWidth - 96));
+
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
           ),
+          contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          title: Text(strings.trainingPlanCompletedTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RepaintBoundary(
+                  key: shareCardKey,
+                  child: _TrainingPlanShareCard(
+                    width: cardWidth,
+                    plan: _plan,
+                    run: run,
+                    exercises: widget.exercises,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  strings.trainingPlanCompletedMessage,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+          actionsOverflowDirection: VerticalDirection.down,
+          actionsOverflowAlignment: OverflowBarAlignment.end,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(strings.done),
+            ),
+            FilledButton.icon(
+              onPressed:
+                  () =>
+                      _shareCompletedRun(shareCardKey: shareCardKey, run: run),
+              icon: const Icon(Icons.camera_alt_outlined),
+              label: Text(
+                strings.shareOnInstagram,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -753,7 +766,7 @@ class _TrainingRouteStepTile extends StatelessWidget {
                         isCompleted
                             ? Icons.check
                             : isCurrent
-                          ? Icons.fitness_center
+                            ? Icons.fitness_center
                             : Icons.place,
                         color:
                             isCompleted || isCurrent
@@ -969,11 +982,13 @@ class _TrainingPlanRunStats {
 
 class _TrainingPlanShareCard extends StatelessWidget {
   const _TrainingPlanShareCard({
+    required this.width,
     required this.plan,
     required this.run,
     required this.exercises,
   });
 
+  final double width;
   final TrainingPlan plan;
   final TrainingPlanRun run;
   final List<Exercise> exercises;
@@ -1008,7 +1023,7 @@ class _TrainingPlanShareCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: Container(
-        width: 320,
+        width: width,
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
@@ -1055,13 +1070,21 @@ class _TrainingPlanShareCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
-                    'fitness-tracker',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  const Expanded(
+                    child: Text(
+                      'fitness-tracker',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 10),
                   Text(
                     dateFormat.format(run.completedAt),
+                    maxLines: 1,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.78),
                     ),
@@ -1159,11 +1182,19 @@ class _TrainingPlanShareCard extends StatelessWidget {
                         ),
                       ),
                       if (weight != null && reps != null)
-                        Text(
-                          strings.entryTitle(weight, reps, weightUnit),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 12,
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Text(
+                              strings.entryTitle(weight, reps, weightUnit),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         ),
                     ],
