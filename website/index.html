@@ -1,10 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Fitness Tracker: Trainingsfortschritt, Gewichte, Wiederholungen, Pläne und Kalender einfach dokumentieren.">
-    <title>Fitness Tracker | Training einfach verfolgen</title>
+    <meta name="description" content="Fitness Tracker dokumentiert Übungen, Sätze, Gewichte, Trainingspläne, Kalender, Rekorde und CSV-Exporte lokal oder optional per Server-Sync.">
+    <title>Fitness Tracker | Krafttraining planen, loggen und auswerten</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111815'/%3E%3Cpath d='M18 35h28M22 28v14M42 28v14M12 31v8M52 31v8' stroke='%236fb28d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="styles.css">
   </head>
@@ -16,7 +16,9 @@
       </a>
       <nav class="nav-links" aria-label="Seitennavigation">
         <a href="#features">Features</a>
+        <a href="#plans">Pläne</a>
         <a href="#workflow">Workflow</a>
+        <a href="#insights">Auswertung</a>
         <a href="#privacy">Speicherung</a>
       </nav>
       <a class="header-action" href="#download">App ansehen</a>
@@ -26,13 +28,13 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <p class="eyebrow">Trainingstagebuch für Kraftsport</p>
-          <h1 id="hero-title">Fortschritt festhalten, ohne das Training zu unterbrechen.</h1>
-          <p class="hero-text">Fitness Tracker speichert Geräte, Sätze, Gewichte und Wiederholungen klar strukturiert. Mit Diagrammen, Plänen, Kalender und CSV-Export bleibt jede Einheit nachvollziehbar.</p>
+          <h1 id="hero-title">Trainieren, abhaken, stärker werden.</h1>
+          <p class="hero-text">Fitness Tracker verbindet schnelles Satz-Logging mit Trainingsplänen, Rekorden, Kalender und Export. Du siehst nach jeder Einheit, was erledigt ist, welche Werte gestiegen sind und welche Daten lokal oder optional synchronisiert werden.</p>
           <div class="hero-actions" id="download">
-            <a class="primary-action" href="#features">Projekt ansehen</a>
-            <a class="secondary-action" href="#features">Features entdecken</a>
+            <a class="primary-action" href="#plans">Trainingspläne ansehen</a>
+            <a class="secondary-action" href="#features">Funktionen entdecken</a>
           </div>
-          <dl class="quick-stats" aria-label="App Highlights">
+          <dl class="quick-stats">
             <div>
               <dt>3</dt>
               <dd>Sprachen</dd>
@@ -42,13 +44,13 @@
               <dd>Einheiten</dd>
             </div>
             <div>
-              <dt>CSV</dt>
-              <dd>Export</dd>
+              <dt>PR</dt>
+              <dd>Rekorde</dd>
             </div>
           </dl>
         </div>
 
-        <div class="phone-stage" aria-label="App Vorschau">
+        <aside class="phone-stage" aria-label="App Vorschau">
           <div class="phone-shell">
             <div class="mock-statusbar" aria-hidden="true">
               <span>9:41</span>
@@ -56,8 +58,8 @@
             </div>
             <div class="mock-appbar">
               <div>
-                <strong>Geräte</strong>
-                <span>Lokal:4</span>
+                  <strong>Push Pull</strong>
+                  <span>3 von 5 erledigt</span>
               </div>
               <div class="mock-actions" aria-hidden="true">
                 <span>kg</span>
@@ -74,7 +76,7 @@
                 <span class="mock-avatar"><span class="mock-dumbbell" aria-hidden="true"></span></span>
                 <div>
                   <strong>Beinpresse</strong>
-                  <small>120.0 kg · 10 Wdh</small>
+                  <small>120.0 kg · 10 Wdh · erledigt</small>
                 </div>
                 <b>PR</b>
               </div>
@@ -82,7 +84,7 @@
                 <span class="mock-avatar">↔</span>
                 <div>
                   <strong>Bankdrücken</strong>
-                  <small>72.5 kg · 8 Wdh</small>
+                  <small>72.5 kg · 8 Wdh · offen</small>
                 </div>
                 <span class="mock-delete">⌧</span>
               </div>
@@ -90,7 +92,7 @@
                 <span class="mock-avatar">↙</span>
                 <div>
                   <strong>Latzug</strong>
-                  <small>62.5 kg · 12 Wdh</small>
+                  <small>62.5 kg · 12 Wdh · danach</small>
                 </div>
                 <span class="mock-delete">⌧</span>
               </div>
@@ -112,7 +114,7 @@
             </div>
             <button class="mock-fab" type="button" aria-label="Training hinzufügen">+</button>
           </div>
-        </div>
+        </aside>
       </section>
 
       <section class="feature-section" id="features" aria-labelledby="features-title">
@@ -123,7 +125,7 @@
         <div class="feature-grid">
           <article class="feature-card">
             <span class="feature-mark">01</span>
-            <h3>Übungen & Geräte verwalten</h3>
+            <h3>Übungen &amp; Geräte verwalten</h3>
             <p>Lege eigene Geräte oder Übungen an. Passende Icons werden automatisch erkannt, damit die Liste schnell scannbar bleibt.</p>
           </article>
           <article class="feature-card">
@@ -139,7 +141,7 @@
           <article class="feature-card">
             <span class="feature-mark">04</span>
             <h3>Trainingspläne abarbeiten</h3>
-            <p>Erstelle Pläne aus deinen Übungen, sortiere Schritte per Drag-and-drop und archiviere abgeschlossene Durchläufe.</p>
+            <p>Erstelle Pläne aus deinen Übungen, hake Sätze direkt im Plan ab und springe automatisch zum nächsten offenen Schritt.</p>
           </article>
           <article class="feature-card">
             <span class="feature-mark">05</span>
@@ -148,8 +150,32 @@
           </article>
           <article class="feature-card">
             <span class="feature-mark">06</span>
-            <h3>Export & flexible Speicherung</h3>
+            <h3>Export &amp; flexible Speicherung</h3>
             <p>Exportiere einzelne Übungen oder die komplette Historie als CSV. Standardmäßig lokal, optional mit Server-Sync und Offline-Warteschlange.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="feature-section" id="plans" aria-labelledby="plans-title">
+        <div class="section-heading">
+          <p class="eyebrow">Trainingspläne</p>
+          <h2 id="plans-title">Ein Plan bleibt ein Plan, bis jeder Satz geloggt ist.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-mark">Plan</span>
+            <h3>Aus bestehenden Übungen bauen</h3>
+            <p>Wähle die Übungen aus deiner Liste, gib dem Plan einen Namen und starte ohne doppelte Pflege von Geräten oder Bewegungen.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">Route</span>
+            <h3>Reihenfolge flexibel ändern</h3>
+            <p>Sortiere Schritte per Drag-and-drop, setze einen Plan zurück und arbeite dich mit Fortschrittsanzeige durch die Einheit.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">Share</span>
+            <h3>Durchläufe archivieren und teilen</h3>
+            <p>Abgeschlossene Pläne landen in der Historie. Auf Wunsch erzeugt die App eine Share-Karte mit Übungen, Wiederholungen und Volumen.</p>
           </article>
         </div>
       </section>
@@ -178,11 +204,57 @@
         </div>
       </section>
 
+      <section class="feature-section" id="insights" aria-labelledby="insights-title">
+        <div class="section-heading">
+          <p class="eyebrow">Auswertung</p>
+          <h2 id="insights-title">Aus einzelnen Sätzen wird ein klares Bild.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-mark">Chart</span>
+            <h3>Gewichtsverlauf pro Übung</h3>
+            <p>Jede Übung hat ihre eigene Historie. Diagramme machen sichtbar, ob Last, Wiederholungen und Trainingsvolumen steigen.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">PR</span>
+            <h3>Rekorde direkt erkennen</h3>
+            <p>Neue Bestwerte für Gewicht oder Volumen werden beim Eintragen hervorgehoben, inklusive Vergleich zum vorherigen Stand.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-mark">CSV</span>
+            <h3>Daten weiterverwenden</h3>
+            <p>Exportiere eine einzelne Übung oder deine komplette Trainingshistorie als CSV, wenn du tiefer analysieren oder sichern möchtest.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="storage-section" aria-labelledby="customize-title">
+        <div>
+          <p class="eyebrow">Anpassung</p>
+          <h2 id="customize-title">So eingestellt, wie du trainierst.</h2>
+          <p>Fitness Tracker unterstützt Deutsch, Englisch und Spanisch, wechselt zwischen kg und lb und bietet mehrere App-Themes. Die Oberfläche bleibt schnell nutzbar, egal ob du nur lokal loggst oder später Server-Sync aktivierst.</p>
+        </div>
+        <div class="storage-panel">
+          <div>
+            <strong>Sprache</strong>
+            <span>Deutsch, English, Español</span>
+          </div>
+          <div>
+            <strong>Einheiten</strong>
+            <span>kg oder lb</span>
+          </div>
+          <div>
+            <strong>Design</strong>
+            <span>Teal, Forest, Ocean, Ember, Berry</span>
+          </div>
+        </div>
+      </section>
+
       <section class="storage-section" id="privacy" aria-labelledby="privacy-title">
         <div>
           <p class="eyebrow">Speicherung</p>
           <h2 id="privacy-title">Lokal zuerst. Sync nur, wenn du ihn aktivierst.</h2>
-          <p>Die App speichert standardmäßig lokal auf dem Gerät. Server-Speicherung kann optional per Build-Flag aktiviert werden; dann helfen Login, Offline-Modus und ausstehende Sync-Anzeigen beim Arbeiten über mehrere Sitzungen hinweg.</p>
+          <p>Die App speichert standardmäßig lokal auf dem Gerät und benötigt dafür keinen Login. Server-Speicherung kann optional per Build-Flag aktiviert werden; dann helfen Anmeldung, Offline-Modus, manuelle Aktualisierung und ausstehende Sync-Anzeigen beim Arbeiten über mehrere Sitzungen hinweg.</p>
         </div>
         <div class="storage-panel">
           <div>
@@ -190,12 +262,12 @@
             <span>ohne Login nutzbar</span>
           </div>
           <div>
-            <strong>Offline</strong>
-            <span>Änderungen bleiben erhalten</span>
+            <strong>Optionaler Server</strong>
+            <span>per Build-Flag aktivierbar</span>
           </div>
           <div>
-            <strong>Export</strong>
-            <span>CSV für Auswertung</span>
+            <strong>Offline-Warteschlange</strong>
+            <span>Änderungen bleiben erhalten</span>
           </div>
         </div>
       </section>
