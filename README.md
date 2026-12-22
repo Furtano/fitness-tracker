@@ -2,6 +2,12 @@
 
 A new Flutter project.
 
+## Screenshots
+
+| Pläne | Trainingsplan | Fortschritt | Kalender |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/plaene.png" width="200" alt="Übersicht der Trainingspläne mit Anzahl der erledigten Geräte"> | <img src="docs/screenshots/trainingsplan.png" width="200" alt="Trainingsplan als Route mit hervorgehobenem aktuellem Gerät"> | <img src="docs/screenshots/fortschritt.png" width="200" alt="Gewichtsverlauf eines Geräts als Diagramm mit persönlichen Rekorden"> | <img src="docs/screenshots/kalender.png" width="200" alt="Trainingskalender mit markierten Trainingstagen"> |
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

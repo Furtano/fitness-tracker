@@ -16,6 +16,7 @@ build/
 # Logs and local env files
 *.log
 firebase-debug.log
+server/fitness.db
 .env
 
 # macOS
