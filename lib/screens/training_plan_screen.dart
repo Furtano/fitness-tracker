@@ -803,7 +803,9 @@ class _TrainingRouteStepTile extends StatelessWidget {
                           fontWeight:
                               isCurrent ? FontWeight.w800 : FontWeight.w600,
                           color:
-                              isCurrent
+                              isCompleted
+                                  ? Colors.white
+                                  : isCurrent
                                   ? colorScheme.onPrimaryContainer
                                   : colorScheme.onSurface,
                         ),
@@ -813,7 +815,9 @@ class _TrainingRouteStepTile extends StatelessWidget {
                         statusText,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color:
-                              isCurrent
+                              isCompleted
+                                  ? Colors.white.withValues(alpha: 0.78)
+                                  : isCurrent
                                   ? colorScheme.onPrimaryContainer
                                   : colorScheme.onSurfaceVariant,
                         ),
@@ -833,9 +837,15 @@ class _TrainingRouteStepTile extends StatelessWidget {
                             ? Icons.check_circle
                             : Icons.radio_button_unchecked,
                       ),
+                      color: isCompleted ? Colors.white : null,
                       onPressed: onToggle,
                     ),
-                    dragHandle,
+                    IconTheme.merge(
+                      data: IconThemeData(
+                        color: isCompleted ? Colors.white : null,
+                      ),
+                      child: dragHandle,
+                    ),
                   ],
                 ),
               ),
